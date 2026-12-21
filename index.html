@@ -122,7 +122,7 @@ form input[type=text]{width:100%}
         <label class="opt"><input type="radio" name="food" id="fKebab" value="kebab"><span>Kebab</span></label>
       </div>
       <label for="fNota">Nota para la cena (opcional)</label>
-      <input type="text" id="fNota" name="nota" maxlength="40" placeholder="Tipo de pizza del Mercadona, sin cebolla, salsa picante…" autocomplete="off">
+      <input type="text" id="fNota" name="nota" maxlength="40" placeholder="Tipo de pizza del Mercadona (barbacoa, 4 quesos…), sin cebolla…" autocomplete="off">
       <label for="fPin">Inventa un PIN de 4 cifras</label>
       <input type="password" id="fPin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required placeholder="••••" style="width:9em">
       <p class="small mut" style="margin:4px 0 0"><b style="color:var(--gold)">Invéntatelo y acuérdate de él.</b> Te lo pediremos para entrar desde otro móvil o navegador. No se lo digas a nadie.</p>
@@ -1153,6 +1153,10 @@ function renderRules(c){
 }
 
 /* ---------- eventos ---------- */
+const NOTE_PH={pizza:'Tipo de pizza del Mercadona (barbacoa, 4 quesos…), sin cebolla…',kebab:'Tipo de kebab (pollo, ternera, mixto), salsa picante, sin cebolla…'};
+const notePh=()=>{$('#fNota').placeholder=NOTE_PH[$('#fKebab').checked?'kebab':'pizza']};
+['fPizza','fKebab'].forEach(i=>$('#'+i).addEventListener('change',notePh));
+$('#fJoin').addEventListener('reset',()=>setTimeout(notePh,0));
 $('#fJoin').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('#fName').value.trim();if(!name)return;
@@ -1291,7 +1295,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221124114';
+const APPV='20261221124606';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
