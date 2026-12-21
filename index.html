@@ -164,7 +164,7 @@ form input[type=text]{width:100%}
     <div class="row" id="showBox"></div>
   </div>
   <h3>Draft</h3>
-  <p class="mut">Ronda 1: club base. Después, 14 rondas en serpiente para fichar 11 titulares y 3 suplentes y, al final, las cartas en orden inverso. Pon la <a href="#tv" style="color:var(--gold)">Pantalla TV</a> en la tele y que cada uno abra <a href="#midraft" style="color:var(--gold)">Mi draft</a> en su móvil.</p>
+  <p class="mut">El club base se elige antes, desde Mi draft. En directo: 14 rondas en serpiente para fichar 11 titulares y 3 suplentes y, al final, las cartas en orden inverso. Pon la <a href="#tv" style="color:var(--gold)">Pantalla TV</a> en la tele y que cada uno abra <a href="#midraft" style="color:var(--gold)">Mi draft</a> en su móvil.</p>
   <div class="panel cfg">
     <div><label for="cTurn">Segundos por turno (0 = sin límite)</label><input type="number" id="cTurn" min="0" max="600"></div>
     <div><label class="check" style="margin:0 0 10px"><input type="checkbox" id="cAuto"> Autoelección al acabar el tiempo</label></div>
@@ -420,7 +420,7 @@ async function loginAs(pid){
 }
 function setMe(pid,n){me=pid;myPin=n;actAs=null;try{localStorage.setItem('castallaMe',pid);localStorage.setItem('castallaMyPin',n)}catch(e){}render()}
 function forgetPin(){PIN=null;try{localStorage.removeItem('castallaPin')}catch(e){}render()}
-function failWrite(e){console.warn(e);const m=e&&e.message||'';if(/PIN de jugador/.test(m)){logoutMe();toast('Tu PIN no es válido: vuelve a entrar')}else if(/PIN/.test(m)){forgetPin();toast('PIN incorrecto')}else if(/modificar/.test(m)){toast('Solo puedes cambiar tus propios datos')}else toast('No se ha podido guardar. Revisa la conexión.');load()}
+function failWrite(e){console.warn(e);const m=e&&e.message||'';if(/PIN de jugador/.test(m)){logoutMe();toast('Tu PIN no es válido: vuelve a entrar')}else if(/PIN/.test(m)){forgetPin();toast('PIN incorrecto')}else if(/modificar/.test(m)){toast('Solo puedes cambiar tus propios datos')}else if(/club|draft/i.test(m)){toast(m)}else toast('No se ha podido guardar. Revisa la conexión.');load()}
 const isAdminPut=(col,id)=>col==='config'||(col==='matches'&&!S.matches[id]);
 async function put(col,id,data){
   if(!sb){toast('Sin conexión con la base de datos');return false}
@@ -678,8 +678,7 @@ const clubO=n=>FD&&FD.clubOva.get(norm(n))||0;
 /* ---------- estado del draft ---------- */
 function seq(c){
   const ord=draftOrder(),out=[];
-  ord.forEach(id=>out.push({pid:id,ph:'club',r:0}));
-  for(let r=0;r<c.fich;r++)(r%2?ord:[...ord].reverse()).forEach(id=>out.push({pid:id,ph:'fich',r:r+1}));
+  for(let r=0;r<c.fich;r++)(r%2?[...ord].reverse():ord).forEach(id=>out.push({pid:id,ph:'fich',r:r+1}));
   if(c.cards)[...ord].reverse().forEach(id=>out.push({pid:id,ph:'card',r:0}));
   return out;
 }
@@ -775,7 +774,7 @@ function renderDraft(c,ps){
   $('#bPause').hidden=!st.cur||!c.turnSec;$('#bPause').textContent=c.paused?'Reanudar reloj':'Pausar reloj';
   let h='';
   if(!ps.length)h='<p class="mut">Primero tiene que haber gente inscrita.</p>';
-  else if(st.phase==='off')h='<p class="mut" style="margin-top:14px">Mientras tanto, que cada uno prepare su lista en Mi draft. Cuando estéis todos, sortead el orden.</p>';
+  else if(st.phase==='off'){const sin=ps.filter(p=>!p.team);h=`<p class="mut" style="margin-top:14px">Antes del draft, cada uno reserva su club base y prepara su plantilla de preferencias en Mi draft. Cuando estéis todos, sortead el orden.</p>${sin.length?`<div class="row">${sin.map(p=>`<button class="sm" data-act="actas" data-p="${esc(p.id)}">Elegir club por ${esc(p.name)}</button>`).join('')}</div>`:'<p class="st-ok">Todos tienen club base.</p>'}`}
   else if(cur)h=`<div class="turn"><div class="small">${PHL[st.phase]}${st.r?' · ronda '+st.r:''} · <span data-timer></span></div><div class="who">Le toca a ${nm(cur)}</div>
      <div class="row" style="margin-top:12px"><button class="btn" data-act="actas" data-p="${esc(cur)}">Elegir por ${nm(cur)}</button></div></div>`;
   else h='<div class="turn"><div class="who">Draft terminado</div><p>Ahora toca meter los fichajes en el FIFA con la hoja de abajo. Después, a la pestaña Torneo.</p><a href="#torneo"><button class="btn">Ir al torneo</button></a></div>';
@@ -810,7 +809,7 @@ function renderMi(c,ps){
   if(st.phase==='card'&&mine)tab='cartas';
   if(tab==='cartas'&&st.phase!=='card')tab='club';
   const pos=st.q?st.q.findIndex(x=>x.pid===pid):-1;
-  $('#myBanner').innerHTML=st.phase==='off'?`<div class="banner"><b class="big">Tu plantilla de preferencias</b>El draft será en directo el día de la cena, por turnos. Elige tu formación y ve guardando desde ya los clubes y jugadores que te gustan en cada posición (tendrás 11 titulares y 3 suplentes): cuando te toque, verás al momento cuáles siguen libres y elegirás en un toque. Añade varios por puesto, que te los van a quitar. Tus compañeros no la ven en la app.</div>`
+  $('#myBanner').innerHTML=st.phase==='off'?`<div class="banner"><b class="big">Tu plantilla de preferencias</b>Primero reserva tu <b>club base</b> (pestaña Club): el primero que coge un club se lo queda. El draft de jugadores será en directo el día de la cena, por turnos. Elige tu formación y ve guardando desde ya los clubes y jugadores que te gustan en cada posición (tendrás 11 titulares y 3 suplentes): cuando te toque, verás al momento cuáles siguen libres y elegirás en un toque. Añade varios por puesto, que te los van a quitar. Tus compañeros no la ven en la app.</div>`
     :st.phase==='done'?`<div class="banner"><b>Draft terminado.</b> ¡A jugar!</div>`
     :mine?`<div class="banner go"><b class="big">¡Te toca!</b>Elige ${PHL[st.phase]} · <span data-timer></span></div>`
     :`<div class="banner">Le toca a <b>${nm(st.cur)}</b> (${PHL[st.phase]}). ${pos>0?`Tú eliges dentro de <b>${pos}</b> turno${pos>1?'s':''}.`:pos<0?'Ya has hecho todas tus elecciones.':''} <span class="mut small" data-timer></span></div>`;
@@ -824,7 +823,7 @@ function renderMi(c,ps){
   [...w.pl,...w.man.map(m=>m.id)].forEach(id=>{const x=itemFromId(id,pid);if(x&&cnt[x.g]!=null)cnt[x.g]++});
   const tabsL=[['club','Club'],['POR','POR'],['DEF','DEF'],['MED','MED'],['DEL','DEL']];if(st.phase==='card')tabsL.push(['cartas','Cartas']);
   $('#tabs').innerHTML=tabsL.map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-act="tab" data-t="${k}">${l}${cnt[k]!=null?`<span class="n">${cnt[k]}</span>`:''}</button>`).join('');
-  const canClub=mine&&st.phase==='club',canFich=mine&&st.phase==='fich';
+  const canClub=st.phase==='off'||!!PIN,canFich=mine&&st.phase==='fich';
   $('#cardPick').innerHTML='';$('#searchBox').hidden=tab==='cartas';$('#manualBox').hidden=tab==='club';
   if(tab==='cartas'){
     $('#tabHelp').textContent='Elige tu carta. Se usa una sola vez y se anuncia antes del partido.';
@@ -835,9 +834,9 @@ function renderMi(c,ps){
   const row=(x,status,isClub,inList)=>`<li class="${status.ok?'':'taken'}"><div class="ova">${x.o||'–'}</div><div><div class="t">${esc(x.n)}</div><div class="s">${isClub?esc(x.lg||''):esc((x.pos?x.pos+' · ':'')+(x.club||''))} · <span class="${status.ok?'st-ok':'st-no'}">${esc(status.t)}</span></div></div>
     <div class="acts">${(isClub?canClub:canFich)&&status.ok?`<button class="btn sm" data-act="${isClub?'pickclub':'pickpl'}" data-id="${esc(isClub?x.n:x.id)}">Elegir</button>`:''}${inList?`<button class="ghost sm" data-act="unwish" data-id="${esc(isClub?x.n:x.id)}" aria-label="Quitar de la lista">Quitar</button>`:`<button class="sm" data-act="wish" data-id="${esc(isClub?x.n:x.id)}">+ Lista</button>`}</div></li>`;
   if(tab==='club'){
-    $('#tabHelp').textContent=canClub?'Elige tu club base de la lista o busca otro.':'Clubes que te gustaría como club base, ordenados por media. Si se acaba el tiempo, se elige el mejor libre de tu lista (y si no queda ninguno, el mejor libre del juego).';
-    const L=w.clubs.map(n=>({n,o:clubO(n),lg:(FD&&FD.cl.find(x=>x.n===n)||{}).lg})).sort((a,b)=>b.o-a.o);
-    $('#wishList').innerHTML=L.length?L.map(x=>row(x,clubStatus(x.n,T),true,true)).join(''):'<li class="mut small" style="display:block">Aún no has añadido clubes. Busca abajo y añade varios, por si te los quitan.</li>';
+    const open=st.phase==='off'||!!PIN;
+    $('#tabHelp').textContent=open?'Elige tu club base antes del torneo: pone la equipación y el estadio. El primero que reserva un club se lo queda. Puedes cambiarlo hasta que empiece el draft.':'El draft ya ha empezado: el club base ya no se puede cambiar.';
+    $('#wishList').innerHTML=p.team?`<li><div class="ova">${clubO(p.team)||'–'}</div><div><div class="t">${esc(p.team)}</div><div class="s st-ok">Tu club base</div></div><div class="acts"></div></li>`:'<li class="mut small" style="display:block">Todavía no tienes club base. Búscalo abajo y pulsa Elegir.</li>';
   }else{
     $('#tabHelp').textContent=(missing(pid).length?'Te faltan: '+missing(pid).join(', ')+'. ':'Plantilla completa. ')+(canFich?'Ficha de tu lista o busca otro.':'')+(canFich?'':'Si se acaba el tiempo, se ficha al de más media libre de tu lista que te quepa (y si no hay, al mejor libre del juego).');
     const L=[...w.pl,...w.man.map(m=>m.id)].map(id=>itemFromId(id,pid)).filter(x=>x&&x.g===tab).sort((a,b)=>b.o-a.o);
@@ -853,11 +852,11 @@ function renderResults(){
   else L=FD.pl.filter(x=>x.g===tab&&x.o>=min&&(!q||x.k.includes(q))).slice(0,25);
   if(!q&&!min){L=L.slice(0,12)}
   $('#results').innerHTML=(q||min?'':'<li class="small mut" style="display:block">Los mejores de FIFA 21. Escribe para buscar.</li>')+L.map(x=>{
-    const isClub=tab==='club',inList=isClub?w.clubs.includes(x.n):w.pl.includes(x.id);
-    const status=isClub?clubStatus(x.n,T):fichStatus(x,pid,T);
-    const can=mine&&st.phase===(isClub?'club':'fich')&&status.ok;
+    const isClub=tab==='club',inList=isClub?true:w.pl.includes(x.id);
+    const status=isClub?(norm(P(pid).team)===norm(x.n)?{ok:true,t:'Tu club'}:clubStatus(x.n,T)):fichStatus(x,pid,T);
+    const can=isClub?(st.phase==='off'||!!PIN)&&status.ok&&status.t!=='Tu club':mine&&st.phase==='fich'&&status.ok;
     return `<li class="${status.ok?'':'taken'}"><div class="ova">${x.o}</div><div><div class="t">${esc(x.n)}</div><div class="s">${isClub?esc(x.lg):esc(x.pos+' · '+x.club)} · <span class="${status.ok?'st-ok':'st-no'}">${esc(status.t)}</span></div></div>
-      <div class="acts">${can?`<button class="btn sm" data-act="${isClub?'pickclub':'pickpl'}" data-id="${esc(isClub?x.n:x.id)}">Elegir</button>`:''}${inList?'<span class="small mut">En tu lista</span>':`<button class="sm" data-act="wish" data-id="${esc(isClub?x.n:x.id)}">+ Lista</button>`}</div></li>`}).join('')||'<li class="mut small" style="display:block">Sin resultados.</li>';
+      <div class="acts">${can?`<button class="btn sm" data-act="${isClub?'pickclub':'pickpl'}" data-id="${esc(isClub?x.n:x.id)}">Elegir</button>`:''}${isClub?'':inList?'<span class="small mut">En tu lista</span>':`<button class="sm" data-act="wish" data-id="${esc(x.id)}">+ Lista</button>`}</div></li>`}).join('')||'<li class="mut small" style="display:block">Sin resultados.</li>';
 }
 $('#q').addEventListener('input',renderResults);
 $('#myForm').addEventListener('change',e=>{const pid=acting();if(!pid)return;const p=S.players[pid];if((p.fich||[]).length){toast('La formación ya está fijada');render();return}put('players',pid,{...p,form:e.target.value})});$('#qMin').addEventListener('change',renderResults);
@@ -877,7 +876,7 @@ function renderTV(c,ps){
     $('#tvRound').textContent='DRAFT TERMINADO';$('#tvWho').textContent='¡Equipos listos!';
     $('#tvNext').innerHTML='';
   }else{
-    $('#tvRound').textContent=(st.phase==='club'?'RONDA 1 · CLUB BASE':st.phase==='fich'?`RONDA ${st.r+1} · JUGADOR ${st.r} DE ${c.fich}`:'ÚLTIMA RONDA · CARTAS')+(c.paused?' · PAUSA':'');
+    $('#tvRound').textContent=(st.phase==='fich'?`RONDA ${st.r} DE ${c.fich}`:'ÚLTIMA RONDA · CARTAS')+(c.paused?' · PAUSA':'');
     $('#tvWho').textContent='Le toca a '+P(st.cur).name;
     $('#tvNext').innerHTML=st.q.slice(1,6).length?'<span style="background:none;padding-left:0" class="mut">Después:</span>'+st.q.slice(1,6).map(x=>`<span>${nm(x.pid)}</span>`).join(''):'';
   }
@@ -907,7 +906,7 @@ function plan(c,n){
   const perRound=c.mode==='parejas'?L.groups+(L.solo?1:0):Math.floor(n/2);
   const playing=n-L.bye,tandas=Math.ceil(perRound/Math.max(1,c.consoles));
   let eq=1;while(eq<n&&(eq*playing)%n)eq++;
-  const pickSec=c.turnSec?Math.min(c.turnSec,60)*0.6+4:25,draft=Math.ceil(n*(1+c.fich+(c.cards?1:0))*pickSec/60)+5,setup=Math.ceil(n*c.fich*20/60)+5;
+  const pickSec=c.turnSec?Math.min(c.turnSec,60)*0.6+4:25,draft=Math.ceil(n*(c.fich+(c.cards?1:0))*pickSec/60)+5,setup=Math.ceil(n*c.fich*20/60)+5;
   const ucl=n>=6,finN=c.mode==='parejas'?(ucl?3:2):(ucl?5:3);
   const finMin=Math.ceil(finN/1)*mm,roundMin=tandas*mm;
   const start=20*60+30,end=24*60;
@@ -1006,12 +1005,12 @@ function renderRules(c){
   const h=`
   <p class="mut">Configuración actual: <b>${par?'parejas rotativas':'individual'}</b> · liga única de ${c.rounds} jornadas · ${c.fich} fichaje(s) por jugador · partes de ${c.half} minutos · cartas ${c.cards?'activadas':'desactivadas'} · FIFA 21 · ${c.consoles} consola(s).</p>
   <h3>1. El draft</h3>
-  <ol><li>La app sortea el orden de elección. Ese orden también sirve para hacer los bombos de la fase liga.</li>
+  <ol><li>El día de la cena, la app sortea el orden del draft. Ese orden también sirve para hacer los bombos de la fase liga.</li>
   <li><b>Cómo se elige:</b> el turno sale en la Pantalla TV. Cada uno elige desde su móvil, en Mi draft, donde puede preparar antes una lista de clubes y de jugadores por posición. Hay ${c.turnSec?c.turnSec+' segundos por turno':'tiempo libre por turno'}${c.turnSec&&c.auto?': si se acaba, la app elige el mejor libre de tu lista (o, si no queda ninguno, el mejor libre del juego)':''}.</li>
-  <li><b>Ronda 1, club base:</b> por turnos, cada jugador elige un club de FIFA 21 (solo clubes, nada de selecciones). Pone la equipación y el estadio; sus futbolistas no cuentan si no los fichas. Un club elegido ya no lo puede coger nadie más.</li>
-  <li><b>Rondas 2 a 15, la plantilla:</b> en serpiente (la primera, en orden inverso). Cada uno ficha <b>14 futbolistas: 11 titulares y 3 suplentes</b>, de cualquier club de FIFA 21. Un jugador fichado ya no lo puede coger nadie más.</li>
+  <li><b>Antes del torneo, el club base:</b> cada jugador reserva un club de FIFA 21 en Mi draft (solo clubes, nada de selecciones). El primero que lo reserva se lo queda, y se puede cambiar hasta que empiece el draft. Pone la equipación y el estadio; sus futbolistas no cuentan si no los fichas.</li>
+  <li><b>En directo, 14 rondas de fichajes:</b> en serpiente (la ronda 1 en el orden sorteado, la 2 al revés, y así). Cada uno ficha <b>14 futbolistas: 11 titulares y 3 suplentes</b>, de cualquier club de FIFA 21. Un jugador fichado ya no lo puede coger nadie más.</li>
   <li><b>Formación:</b> cada uno elige la suya antes de su primer fichaje (4-4-2, 4-3-3, 4-2-3-1, 3-5-2…). Marca cuántos porteros, defensas, medios y delanteros lleva de titulares. Lo que fiches de una línea ya completa va al banquillo, y cuando titulares y banquillo están llenos en esa línea, la app no deja ficharlo.</li>
-  ${c.cards?`<li><b>Ronda final, cartas:</b> en orden inverso al de la ronda de clubes. Cada jugador se lleva una carta de un solo uso, que tiene que anunciar <b>antes</b> de empezar el partido.</li>`:''}</ol>
+  ${c.cards?`<li><b>Ronda final, cartas:</b> en orden inverso al sorteado. Cada jugador se lleva una carta de un solo uso, que tiene que anunciar <b>antes</b> de empezar el partido.</li>`:''}</ol>
   ${c.cards?`<div class="ctable">${Object.entries(CARDS).filter(([k])=>par||k!=='mando').map(([k,v])=>`<div><b>${v.n}</b> · ${v.d}</div>`).join('')}</div>`:''}
   ${c.fich?`<p>Al terminar el draft, el organizador hace los traspasos en el FIFA (Personalizar → Editar equipos → Traspasar jugadores) siguiendo la hoja de fichajes de la app. En cada partido solo pueden jugar tus 14 fichados: los 11 titulares de inicio y los 3 suplentes en el banquillo. Los demás futbolistas del club base no pueden salir al campo.</p>`:''}
   <h3>2. Fase liga (como la Champions)</h3>
@@ -1056,13 +1055,15 @@ $('#fJoin').addEventListener('submit',async e=>{
   const {error}=await sb.rpc('player_join',{p_id:nid,p_pin:pin,p_data:data});
   if(error){$('#joinMsg').textContent='No se ha podido completar la inscripción. Inténtalo de nuevo.';console.warn(error);return}
   S.players={...S.players,[nid]:data};setMe(nid,pin);
-  $('#joinMsg').innerHTML=`<b>¡Hecho, ${esc(name)}!</b> Apuntado con ${food}. ${canSee('midraft')?'Ahora prepara tu plantilla de preferencias para el draft.<br><a href="#midraft"><button class="btn" type="button" style="margin-top:10px">Preparar mi plantilla</button></a>':''}`;
+  $('#joinMsg').innerHTML=`<b>¡Hecho, ${esc(name)}!</b> Apuntado con ${food}. ${canSee('midraft')?'Ahora elige tu club base y prepara tu plantilla de preferencias para el draft.<br><a href="#midraft"><button class="btn" type="button" style="margin-top:10px">Elegir club y preparar plantilla</button></a>':''}`;
   render();
   e.target.reset();
 });
 
 $('#bOrder').addEventListener('click',async()=>{
   const ps=players();if(!ps.length)return;
+  const sin=ps.filter(p=>!p.team);
+  if(sin.length&&!(await ask(sin.map(p=>p.name).join(', ')+(sin.length>1?' no tienen':' no tiene')+' club base. Puedes elegírselo con «Elegir por…». ¿Empezar el draft igualmente?')))return;
   if((cfg().draftOrder||[]).length&&!(await ask('¿Volver a sortear el orden? Las elecciones hechas se mantienen.')))return;
   setCfg({draftOrder:shuffle(ps.map(p=>p.id)),draftAt:Date.now(),paused:false});
 });
@@ -1124,7 +1125,7 @@ document.addEventListener('click',async e=>{
     else if(v.startsWith('m:'))saveWish(id,{...w,man:w.man.filter(x=>x.id!==v)});
     else saveWish(id,{...w,pl:act==='wish'?[...new Set([...w.pl,v])]:w.pl.filter(x=>x!==v)});
   }
-  if(act==='pickclub'){const id=acting(),v=b.dataset.id;if(await doPick(id,'club',{n:v,o:clubO(v)}))toast('¡'+v+' es tu club!')}
+  if(act==='pickclub'){const id=acting(),v=b.dataset.id,st=draftState(cfg());if(st.phase!=='off'&&!PIN){toast('El draft ya ha empezado');return}if(!clubStatus(v,taken()).ok){toast(v+' ya está cogido');return}if(await put('players',id,{...S.players[id],team:v}))toast('¡'+v+' es tu club base!')}
   if(act==='pickpl'){const id=acting(),x=itemFromId(b.dataset.id,id);if(x&&await doPick(id,'fich',x))toast('¡Fichado '+x.n+'!')}
   if(act==='fichok'){
     const p=S.players[pid],f=(p.fich||[]).map((x,i)=>i===+b.dataset.i?{...x,ok:b.checked}:x);
