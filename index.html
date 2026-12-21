@@ -211,6 +211,7 @@ form input[type=text]{width:100%}
 .lines{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}.lines div{background:var(--deep);border-radius:10px;padding:6px;text-align:center}.lines b{display:block;font:800 22px 'Barlow Condensed',sans-serif;color:var(--gold)}.lines span{font-size:12px;color:var(--mut)}.lines .full b{color:var(--ok)}
 #myForm{min-height:36px;padding:4px 8px;font-size:15px}
 details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(--mut);min-height:44px;display:flex;align-items:center}
+.step{position:relative;margin:12px 0 20px;border:2px solid var(--gold)}.step h3,.steph h3{margin:0 0 6px}.stepn{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#1a1300;font:800 20px 'Barlow Condensed',sans-serif;margin-bottom:8px}.steph{display:flex;gap:10px;align-items:center;margin:8px 0 10px}.steph .stepn{margin:0}.clubcard{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.clubcard .ova{width:60px;height:60px;font-size:30px}.clubcard b{font:800 28px 'Barlow Condensed',sans-serif}
 .who-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 </style>
 <section id="v-midraft" class="view" hidden>
@@ -218,6 +219,14 @@ details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(-
   <div id="meBox"></div>
   <div id="miMain" hidden>
     <div id="myBanner"></div>
+    <div class="panel step" id="clubStep">
+      <div class="stepn">1</div><h3>Tu club base</h3>
+      <p class="small mut" id="clubHelp"></p>
+      <div id="clubCur"></div>
+      <div id="clubSearch"><div class="search"><input id="cq" type="search" placeholder="Busca tu club (Betis, Liverpool…)" autocomplete="off" aria-label="Buscar club"></div><ul class="items" id="cres"></ul></div>
+    </div>
+    <div id="plSection">
+    <div class="steph"><div class="stepn">2</div><h3>Tu plantilla de preferencias</h3></div>
     <div class="panel"><div class="row" style="justify-content:space-between"><div class="small mut">Mi plantilla · 11 titulares + 3 suplentes</div><label class="small">Formación <select id="myForm" aria-label="Formación"></select></label></div><div class="lines" id="myLines"></div><div class="myteam" id="myTeam"></div></div>
     <div class="tabs" role="tablist" id="tabs"></div>
     <p class="small mut" id="tabHelp"></p>
@@ -229,6 +238,7 @@ details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(-
       <details class="manual" id="manualBox"><summary>¿No lo encuentras? Añádelo a mano</summary>
         <div class="search"><input id="mName" placeholder="Nombre del jugador" autocomplete="off" aria-label="Nombre del jugador"><input id="mClub" placeholder="Su club en FIFA 21" autocomplete="off" aria-label="Club del jugador"><button id="bManual">Añadir a mi lista</button></div>
       </details>
+    </div>
     </div>
   </div>
 </section>
@@ -791,7 +801,7 @@ function renderDraft(c,ps){
 const wishCount=pid=>{const w=wishOf(pid);return w.clubs.length+w.pl.length+w.man.length};
 
 /* ---------- Mi draft (móvil) ---------- */
-let me=null,actAs=null,tab='club',wasMyTurn=false;
+let me=null,actAs=null,tab='POR',wasMyTurn=false,clubEdit=false;
 try{me=localStorage.getItem('castallaMe');if(!myPin)me=null}catch(e){}
 const acting=()=>actAs||me;
 function renderMi(c,ps){
@@ -804,12 +814,12 @@ function renderMi(c,ps){
   main.hidden=false;
   box.innerHTML=`<div class="row small mut">${actAs?`<span class="tag t-pizza">Modo organizador</span> Eligiendo por <b>${nm(pid)}</b> <button class="sm ghost" data-act="actoff">Volver</button>`:`Eres <b>${nm(pid)}</b> <button class="sm ghost" data-act="iamnot">Cambiar</button>`}</div>`;
   const st=draftState(c),mine=st.cur===pid,p=P(pid);
-  if(mine&&!wasMyTurn){if(!actAs)try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}if(st.phase==='club')tab='club';else if(st.phase==='card')tab='cartas';else if(tab==='club')tab='DEL'}
+  if(mine&&!wasMyTurn){if(!actAs)try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}if(st.phase==='card')tab='cartas';else if(tab==='cartas')tab='POR'}
   wasMyTurn=mine;
   if(st.phase==='card'&&mine)tab='cartas';
-  if(tab==='cartas'&&st.phase!=='card')tab='club';
+  if(tab==='cartas'&&st.phase!=='card')tab='POR';
   const pos=st.q?st.q.findIndex(x=>x.pid===pid):-1;
-  $('#myBanner').innerHTML=st.phase==='off'?`<div class="banner"><b class="big">Tu plantilla de preferencias</b>Primero reserva tu <b>club base</b> (pestaña Club): el primero que coge un club se lo queda. El draft de jugadores será en directo el día de la cena, por turnos. Elige tu formación y ve guardando desde ya los clubes y jugadores que te gustan en cada posición (tendrás 11 titulares y 3 suplentes): cuando te toque, verás al momento cuáles siguen libres y elegirás en un toque. Añade varios por puesto, que te los van a quitar. Tus compañeros no la ven en la app.</div>`
+  $('#myBanner').innerHTML=st.phase==='off'?`<div class="banner small">El draft de jugadores es <b>en directo el día de la cena</b>. Antes, elige tu club base y prepara tu plantilla de preferencias: cuando te toque, elegirás en un toque entre los que sigan libres. Tus compañeros no ven tu lista.</div>`
     :st.phase==='done'?`<div class="banner"><b>Draft terminado.</b> ¡A jugar!</div>`
     :mine?`<div class="banner go"><b class="big">¡Te toca!</b>Elige ${PHL[st.phase]} · <span data-timer></span></div>`
     :`<div class="banner">Le toca a <b>${nm(st.cur)}</b> (${PHL[st.phase]}). ${pos>0?`Tú eliges dentro de <b>${pos}</b> turno${pos>1?'s':''}.`:pos<0?'Ya has hecho todas tus elecciones.':''} <span class="mut small" data-timer></span></div>`;
@@ -821,10 +831,12 @@ function renderMi(c,ps){
   const w=wishOf(pid),T=taken();
   const cnt={club:w.clubs.length,POR:0,DEF:0,MED:0,DEL:0};
   [...w.pl,...w.man.map(m=>m.id)].forEach(id=>{const x=itemFromId(id,pid);if(x&&cnt[x.g]!=null)cnt[x.g]++});
-  const tabsL=[['club','Club'],['POR','POR'],['DEF','DEF'],['MED','MED'],['DEL','DEL']];if(st.phase==='card')tabsL.push(['cartas','Cartas']);
+  renderClubStep(pid,st);
+  const showPl=!!p.team||st.phase!=='off'||!!actAs;$('#plSection').hidden=!showPl;
+  const tabsL=[['POR','POR'],['DEF','DEF'],['MED','MED'],['DEL','DEL']];if(st.phase==='card')tabsL.push(['cartas','Cartas']);
   $('#tabs').innerHTML=tabsL.map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-act="tab" data-t="${k}">${l}${cnt[k]!=null?`<span class="n">${cnt[k]}</span>`:''}</button>`).join('');
   const canClub=st.phase==='off'||!!PIN,canFich=mine&&st.phase==='fich';
-  $('#cardPick').innerHTML='';$('#searchBox').hidden=tab==='cartas';$('#manualBox').hidden=tab==='club';
+  $('#cardPick').innerHTML='';$('#searchBox').hidden=tab==='cartas';$('#manualBox').hidden=false;
   if(tab==='cartas'){
     $('#tabHelp').textContent='Elige tu carta. Se usa una sola vez y se anuncia antes del partido.';
     $('#wishList').innerHTML='';
@@ -844,6 +856,21 @@ function renderMi(c,ps){
   }
   renderResults();
 }
+function renderClubStep(pid,st){
+  const p=P(pid),open=st.phase==='off'||!!PIN,T=taken();
+  if(!p.team)clubEdit=true;
+  $('#clubHelp').textContent=!open?'El draft ya ha empezado: el club base ya no se puede cambiar.':p.team&&!clubEdit?'Pone la equipación y el estadio. Puedes cambiarlo hasta que empiece el draft.':'Elige el club que pondrá la equipación y el estadio. El primero que lo reserva se lo queda; puedes cambiarlo hasta que empiece el draft.';
+  $('#clubCur').innerHTML=p.team?`<div class="clubcard"><div class="ova">${clubO(p.team)||'–'}</div><div><b>${esc(p.team)}</b><div class="small mut">${esc((FD&&FD.cl.find(x=>norm(x.n)===norm(p.team))||{}).lg||'')}</div></div>${open?`<button class="sm ghost" data-act="clubedit">${clubEdit?'Cancelar':'Cambiar club'}</button>`:''}</div>`:'';
+  $('#clubStep').classList.toggle('done',!!p.team);
+  $('#clubSearch').hidden=!(open&&clubEdit);
+  if(!$('#clubSearch').hidden&&FD){
+    const q=norm($('#cq').value.trim());
+    const L=FD.cl.filter(x=>!q||x.k.includes(q)).slice(0,q?25:10);
+    $('#cres').innerHTML=(q?'':'<li class="small mut" style="display:block">Los clubes con más media de FIFA 21. Escribe para buscar.</li>')+L.map(x=>{const mineC=norm(p.team)===norm(x.n),stt=mineC?{ok:true,t:'Tu club'}:clubStatus(x.n,T);
+      return `<li class="${stt.ok?'':'taken'}"><div class="ova">${x.o}</div><div><div class="t">${esc(x.n)}</div><div class="s">${esc(x.lg)} · <span class="${stt.ok?'st-ok':'st-no'}">${esc(stt.t)}</span></div></div><div class="acts">${stt.ok&&!mineC?`<button class="btn sm" data-act="pickclub" data-id="${esc(x.n)}">Elegir</button>`:''}</div></li>`}).join('')||'<li class="mut small" style="display:block">Sin resultados.</li>';
+  }
+}
+$('#cq').addEventListener('input',()=>{const pid=acting();if(pid)renderClubStep(pid,draftState(cfg()))});
 function renderResults(){
   const pid=acting();if(!pid||!FD||tab==='cartas'){$('#results').innerHTML='';return}
   const q=norm($('#q').value.trim()),min=+$('#qMin').value,w=wishOf(pid),T=taken(),st=draftState(cfg()),mine=st.cur===pid;
@@ -1125,7 +1152,8 @@ document.addEventListener('click',async e=>{
     else if(v.startsWith('m:'))saveWish(id,{...w,man:w.man.filter(x=>x.id!==v)});
     else saveWish(id,{...w,pl:act==='wish'?[...new Set([...w.pl,v])]:w.pl.filter(x=>x!==v)});
   }
-  if(act==='pickclub'){const id=acting(),v=b.dataset.id,st=draftState(cfg());if(st.phase!=='off'&&!PIN){toast('El draft ya ha empezado');return}if(!clubStatus(v,taken()).ok){toast(v+' ya está cogido');return}if(await put('players',id,{...S.players[id],team:v}))toast('¡'+v+' es tu club base!')}
+  if(act==='pickclub'){const id=acting(),v=b.dataset.id,st=draftState(cfg());if(st.phase!=='off'&&!PIN){toast('El draft ya ha empezado');return}if(!clubStatus(v,taken()).ok){toast(v+' ya está cogido');return}if(await put('players',id,{...S.players[id],team:v})){clubEdit=false;$('#cq').value='';render();toast('¡'+v+' es tu club base! Ahora prepara tu plantilla.')}}
+  if(act==='clubedit'){clubEdit=!clubEdit;render()}
   if(act==='pickpl'){const id=acting(),x=itemFromId(b.dataset.id,id);if(x&&await doPick(id,'fich',x))toast('¡Fichado '+x.n+'!')}
   if(act==='fichok'){
     const p=S.players[pid],f=(p.fich||[]).map((x,i)=>i===+b.dataset.i?{...x,ok:b.checked}:x);
