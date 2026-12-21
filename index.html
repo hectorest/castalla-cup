@@ -259,7 +259,7 @@ details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(-
         <div class="row" style="justify-content:space-between;margin-top:14px"><h3 id="seT" style="margin:0"></h3><button class="sm ghost" data-act="slotclose">Cerrar</button></div>
         <p class="small mut" id="seHelp"></p>
         <ol class="items rank" id="seList"></ol>
-        <div class="search"><input id="q" type="search" placeholder="Buscar jugador…" autocomplete="off" aria-label="Buscar jugador"><label class="check" style="margin:0"><input type="checkbox" id="qAll"> Todas las posiciones</label></div>
+        <div class="search"><input id="q" type="search" placeholder="Buscar jugador…" autocomplete="off" aria-label="Buscar jugador"><label class="check" style="margin:0"><input type="checkbox" id="qAll"> Todas las posiciones</label><select id="qGrp" aria-label="Tipo de suplente" hidden><option value="">Cualquier posición</option><option value="POR">Porteros</option><option value="DEF">Defensas</option><option value="MED">Medios</option><option value="DEL">Delanteros</option></select></div>
         <ul class="items" id="results"></ul>
         <details class="manual" id="manualBox"><summary>¿No lo encuentras? Añádelo a mano</summary>
           <div class="search"><input id="mName" placeholder="Nombre del jugador" autocomplete="off" aria-label="Nombre del jugador"><input id="mClub" placeholder="Su club en FIFA 21" autocomplete="off" aria-label="Club del jugador"><button id="bManual">Añadir a este puesto</button></div>
@@ -928,7 +928,7 @@ function renderSlotEd(pid){
   const L=slotCands(pid,curSlot,T);
   $('#seList').innerHTML=L.length?L.map(({x,s:s2},i)=>`<li class="${s2.ok||s2.mine?'':'taken'}"><div class="ova">${x.o||'–'}</div><div><div class="t">${i+1}. ${esc(x.n)}</div><div class="s">${esc((x.ps||[x.pos]).join(', '))} · ${esc(x.club||'')} · <span class="${s2.ok||s2.mine?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
     <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="ghost sm" data-act="mv" data-d="-1" data-i="${i}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><button class="ghost sm" data-act="mv" data-d="1" data-i="${i}" aria-label="Bajar" ${i===L.length-1?'disabled':''}>▼</button><button class="ghost sm" data-act="unwish" data-id="${esc(x.id)}" aria-label="Quitar">✕</button></div></li>`).join(''):'<li class="mut small" style="display:block">Aún no tienes a nadie para este puesto. Busca abajo y añade varios, por orden de preferencia.</li>';
-  $('#qAll').parentElement.hidden=pos==='SUP';
+  $('#qAll').parentElement.hidden=pos==='SUP';$('#qGrp').hidden=pos!=='SUP';
   renderResults();
 }
 
@@ -951,12 +951,20 @@ function renderResults(){
   const pid=acting();if(!pid||!FD||!curSlot){$('#results').innerHTML='';return}
   const pos=slotPos(pid,curSlot),q=norm($('#q').value.trim()),all=$('#qAll').checked||pos==='SUP',w=wishOf(pid),T=taken(),st=draftState(cfg());
   const inL=new Set(w.slots[curSlot]||[]),can=st.cur===pid&&st.phase==='fich'&&!filledSlots(pid)[curSlot];
-  const L=FD.pl.filter(x=>(all||fits(x,pos))&&(!q||x.k.includes(q))&&!inL.has(x.id)).slice(0,q?25:10);
-  $('#results').innerHTML=(q?'':`<li class="small mut" style="display:block">${pos==='SUP'?'Los mejores de FIFA 21':'Los mejores '+PES[pos]+' de FIFA 21'}. Escribe para buscar.</li>`)+L.map(x=>{const s2=fichStatus(x,pid,T);
+  const grp=pos==='SUP'?$('#qGrp').value:'';
+  let base=FD.pl.filter(x=>(all||fits(x,pos))&&(!grp||x.g===grp)&&!inL.has(x.id));
+  let head='';
+  if(!q){
+    if(st.phase==='off'&&pos==='SUP'){const cut=Math.max(0,players().length*11);const after=new Set(FD.pl.slice(cut).map(x=>x.id));base=base.filter(x=>after.has(x.id));head=`Jugadores que suelen quedar libres al final del draft (por debajo del puesto ${cut} de FIFA 21, que es más o menos lo que se habrá fichado para los onces). Escribe para buscar otro.`}
+    else if(st.phase!=='off'){base=base.filter(x=>fichStatus(x,pid,T).ok);head=pos==='SUP'?'Los mejores que siguen libres ahora mismo.':'Los mejores '+PES[pos]+' que siguen libres ahora mismo.'}
+    else head='Los mejores '+PES[pos]+' de FIFA 21. Escribe para buscar.';
+  }else base=base.filter(x=>x.k.includes(q));
+  const L=base.slice(0,q?25:10);
+  $('#results').innerHTML=(head?`<li class="small mut" style="display:block">${head}</li>`:'')+L.map(x=>{const s2=fichStatus(x,pid,T);
     return `<li class="${s2.ok?'':'taken'}"><div class="ova">${x.o}</div><div><div class="t">${esc(x.n)}</div><div class="s">${esc(x.ps.join(', '))} · ${esc(x.club)} · <span class="${s2.ok?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
       <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="sm" data-act="wish" data-id="${esc(x.id)}">+ Añadir</button></div></li>`}).join('')||'<li class="mut small" style="display:block">Sin resultados.</li>';
 }
-$('#q').addEventListener('input',renderResults);$('#qAll').addEventListener('change',renderResults);
+$('#q').addEventListener('input',renderResults);$('#qAll').addEventListener('change',renderResults);$('#qGrp').addEventListener('change',renderResults);
 $('#myForm').addEventListener('change',e=>{const pid=acting();if(!pid)return;const p=S.players[pid];if((p.fich||[]).length){toast('La formación ya está fijada');render();return}put('players',pid,{...p,form:e.target.value})});
 function saveWish(pid,w){put('wish',pid,w)}
 
@@ -1273,7 +1281,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221123412';
+const APPV='20261221123626';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
