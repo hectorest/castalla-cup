@@ -109,6 +109,7 @@ form input[type=text]{width:100%}
 <section id="v-inscripcion" class="view" hidden>
   <h2>Inscripción</h2>
   <div class="two">
+    <div class="panel" id="joinDone" hidden></div>
     <form id="fJoin" class="panel">
       <h3>Apúntate</h3>
       <label for="fName">Nombre o mote</label>
@@ -206,7 +207,7 @@ form input[type=text]{width:100%}
 .st-ok{color:var(--ok)}.st-no{color:#ff8a8a}
 .acts{display:flex;gap:6px}
 .search{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-.search input{flex:1 1 200px}
+.search input{flex:1 1 200px}.search label.check{flex:none;white-space:nowrap}
 .myteam{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .lines{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}.lines div{background:var(--deep);border-radius:10px;padding:6px;text-align:center}.lines b{display:block;font:800 22px 'Barlow Condensed',sans-serif;color:var(--gold)}.lines span{font-size:12px;color:var(--mut)}.lines .full b{color:var(--ok)}
 #myForm{min-height:36px;padding:4px 8px;font-size:15px}
@@ -219,6 +220,10 @@ form input[type=text]{width:100%}
 .pl i{font-style:normal;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1a1300;font:800 18px 'Barlow Condensed',sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .pl span{font-size:11px;font-weight:700;margin-top:3px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:100%;overflow-wrap:break-word;hyphens:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pl em{font-style:normal;font-size:10px;color:rgba(255,255,255,.75)}
+.pl{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;cursor:pointer;position:relative}
+.pl.sel i{outline:3px solid #fff;outline-offset:2px}
+.pl .more{position:absolute;top:-4px;right:calc(50% - 30px);background:var(--red);color:#fff;font-size:11px;border-radius:99px;padding:1px 5px;line-height:1.3}
+.rank li .acts button{min-width:36px;padding:0 6px}
 .pl.wish i{background:rgba(255,201,60,.18);border:2px solid var(--gold);color:#fff;box-shadow:none}.pl.wish span{opacity:.85;font-weight:600}
 .legw{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--gold);background:rgba(255,201,60,.18);vertical-align:-1px}
 .pl.empty i{background:transparent;border:2px dashed rgba(255,255,255,.6);color:rgba(255,255,255,.85);font-size:12px;box-shadow:none}
@@ -243,17 +248,22 @@ details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(-
     </div>
     <div id="plSection">
     <div class="steph"><div class="stepn">2</div><h3>Tu plantilla de preferencias</h3></div>
-    <div class="panel"><div class="row" style="justify-content:space-between"><div class="small mut">Mi plantilla · 11 titulares + 3 suplentes</div><label class="small">Formación <select id="myForm" aria-label="Formación"></select></label></div><div id="myPitch"></div><div class="myteam" id="myTeam"></div></div>
-    <div class="tabs" role="tablist" id="tabs"></div>
-    <p class="small mut" id="tabHelp"></p>
-    <ul class="items" id="wishList"></ul>
     <div id="cardPick"></div>
-    <div id="searchBox">
-      <div class="search"><input id="q" type="search" placeholder="Buscar en FIFA 21…" autocomplete="off" aria-label="Buscar"><select id="qMin" aria-label="Media mínima"><option value="0">Cualquier media</option><option value="75">75+</option><option value="80">80+</option><option value="85">85+</option></select></div>
-      <ul class="items" id="results"></ul>
-      <details class="manual" id="manualBox"><summary>¿No lo encuentras? Añádelo a mano</summary>
-        <div class="search"><input id="mName" placeholder="Nombre del jugador" autocomplete="off" aria-label="Nombre del jugador"><input id="mClub" placeholder="Su club en FIFA 21" autocomplete="off" aria-label="Club del jugador"><button id="bManual">Añadir a mi lista</button></div>
-      </details>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><div class="small mut">11 titulares + 3 suplentes</div><label class="small">Formación <select id="myForm" aria-label="Formación"></select></label></div>
+      <p class="small mut" id="plHelp" style="margin:8px 0 0"></p>
+      <div id="myPitch"></div>
+      <div id="slotEd" hidden>
+        <div class="row" style="justify-content:space-between;margin-top:14px"><h3 id="seT" style="margin:0"></h3><button class="sm ghost" data-act="slotclose">Cerrar</button></div>
+        <p class="small mut" id="seHelp"></p>
+        <ol class="items rank" id="seList"></ol>
+        <div class="search"><input id="q" type="search" placeholder="Buscar jugador…" autocomplete="off" aria-label="Buscar jugador"><label class="check" style="margin:0"><input type="checkbox" id="qAll"> Todas las posiciones</label></div>
+        <ul class="items" id="results"></ul>
+        <details class="manual" id="manualBox"><summary>¿No lo encuentras? Añádelo a mano</summary>
+          <div class="search"><input id="mName" placeholder="Nombre del jugador" autocomplete="off" aria-label="Nombre del jugador"><input id="mClub" placeholder="Su club en FIFA 21" autocomplete="off" aria-label="Club del jugador"><button id="bManual">Añadir a este puesto</button></div>
+        </details>
+      </div>
+      <div class="myteam" id="myTeam"></div>
     </div>
     </div>
   </div>
@@ -412,45 +422,20 @@ const DEF={mode:'parejas',rounds:4,half:4,consoles:1,cards:true,fich:2,turnSec:3
 const GATED=[['midraft','Mi draft',true],['tv','Pantalla TV',false],['torneo','Torneo',false],['clasificacion','Clasificación',false],['reglamento','Reglamento',true]];
 const S={players:{},matches:{},config:{},wish:{},picks:{}};
 const cfg=()=>({...DEF,...(S.config.main||{}),fich:14});
-const FORMS={'4-4-2':{POR:1,DEF:4,MED:4,DEL:2},'4-3-3':{POR:1,DEF:4,MED:3,DEL:3},'4-2-3-1':{POR:1,DEF:4,MED:5,DEL:1},'4-1-2-1-2':{POR:1,DEF:4,MED:4,DEL:2},'3-5-2':{POR:1,DEF:3,MED:5,DEL:2},'3-4-3':{POR:1,DEF:3,MED:4,DEL:3},'5-3-2':{POR:1,DEF:5,MED:3,DEL:2},'4-5-1':{POR:1,DEF:4,MED:5,DEL:1}};
+const FORMS={'4-4-2':[['GK'],['LB','CB','CB','RB'],['LM','CM','CM','RM'],['ST','ST']],'4-3-3':[['GK'],['LB','CB','CB','RB'],['CM','CDM','CM'],['LW','ST','RW']],'4-2-3-1':[['GK'],['LB','CB','CB','RB'],['CDM','CDM'],['LM','CAM','RM'],['ST']],'4-1-2-1-2':[['GK'],['LB','CB','CB','RB'],['CDM'],['CM','CM'],['CAM'],['ST','ST']],'3-5-2':[['GK'],['CB','CB','CB'],['LM','CDM','CDM','RM'],['CAM'],['ST','ST']],'3-4-3':[['GK'],['CB','CB','CB'],['LM','CM','CM','RM'],['LW','ST','RW']],'5-3-2':[['GK'],['LWB','CB','CB','CB','RWB'],['CM','CM','CM'],['ST','ST']],'4-5-1':[['GK'],['LB','CB','CB','RB'],['LM','CM','CAM','CM','RM'],['ST']]};
+const PES={GK:'POR',LB:'LI',RB:'LD',LWB:'CAI',RWB:'CAD',CB:'DFC',CDM:'MCD',CM:'MC',CAM:'MCO',LM:'MI',RM:'MD',LW:'EI',RW:'ED',ST:'DC',CF:'SD',SUP:'SUP'};
+const PNAME={GK:'Portero',LB:'Lateral izquierdo',RB:'Lateral derecho',LWB:'Carrilero izquierdo',RWB:'Carrilero derecho',CB:'Defensa central',CDM:'Mediocentro defensivo',CM:'Mediocentro',CAM:'Mediapunta',LM:'Interior izquierdo',RM:'Interior derecho',LW:'Extremo izquierdo',RW:'Extremo derecho',ST:'Delantero centro'};
+const EQ={GK:['GK'],LB:['LB','LWB'],RB:['RB','RWB'],LWB:['LWB','LB'],RWB:['RWB','RB'],CB:['CB'],CDM:['CDM','CM'],CM:['CM','CDM','CAM'],CAM:['CAM','CM','CF'],LM:['LM','LW'],RM:['RM','RW'],LW:['LW','LM'],RW:['RW','RM'],ST:['ST','CF']};
+const fits=(x,pos)=>pos==='SUP'||(x.ps||[x.pos]).some(q=>(EQ[pos]||[pos]).includes(q));
+function slotsOf(pid){const rows=FORMS[formOf(pid)].map(r=>r.map(pos=>({pos}))),n={};rows.flat().forEach(x=>{n[x.pos]=(n[x.pos]||0)+1;x.id=x.pos+n[x.pos]});
+  const bench=[1,2,3].map(i=>({id:'S'+i,pos:'SUP'}));return{rows,bench,all:[...rows.flat(),...bench]}}
+const slotPos=(pid,id)=>(slotsOf(pid).all.find(x=>x.id===id)||{}).pos;
 const BENCH=3,LINES=['POR','DEF','MED','DEL'];
-const ROWS={'4-4-2':[['POR',1],['DEF',4],['MED',4],['DEL',2]],'4-3-3':[['POR',1],['DEF',4],['MED',3],['DEL',3]],'4-2-3-1':[['POR',1],['DEF',4],['MED',2],['MED',3],['DEL',1]],'4-1-2-1-2':[['POR',1],['DEF',4],['MED',1],['MED',2],['MED',1],['DEL',2]],'3-5-2':[['POR',1],['DEF',3],['MED',5],['DEL',2]],'3-4-3':[['POR',1],['DEF',3],['MED',4],['DEL',3]],'5-3-2':[['POR',1],['DEF',5],['MED',3],['DEL',2]],'4-5-1':[['POR',1],['DEF',4],['MED',5],['DEL',1]]};
-const DEPTH={CDM:0,CM:1,LM:1,RM:1,CAM:2};
-const SIDE={LB:0,LWB:0,LM:0,LW:0,CB:1,CDM:1,CM:1,CAM:1,ST:1,CF:1,GK:1,RB:2,RWB:2,RM:2,RW:2};
-const shortN=n=>{n=String(n||'');const i=n.indexOf('. ');if(i>0&&i<3)n=n.slice(i+2);return n.length>12&&n.includes(' ')?n.split(' ').slice(-1)[0]:n};
-function pitchHtml(pid,withWish=true){
-  const f=formOf(pid),rows=ROWS[f],fich=(P(pid).fich||[]).map(x=>({...x,g:x.g||GRP[x.pos]||'MED'}));
-  const xi=fich.filter(x=>x.slot!=='SUP'),bench=fich.filter(x=>x.slot==='SUP');
-  let extra=0;
-  if(withWish){
-    const T=taken(),w=wishOf(pid),cnt={POR:0,DEF:0,MED:0,DEL:0};xi.forEach(x=>cnt[x.g]++);
-    const lim=FORMS[f];
-    const cand=[...w.pl,...w.man.map(m=>m.id)].map(id=>itemFromId(id,pid)).filter(x=>x&&!T.pl.has(x.id.startsWith('m:')?'n:'+norm(x.n):x.id)&&!T.pl.has('n:'+norm(x.n))).sort((a,b)=>(b.o||0)-(a.o||0));
-    const over=[];
-    cand.forEach(x=>{if(cnt[x.g]<lim[x.g]){cnt[x.g]++;xi.push({...x,w:true})}else over.push(x)});
-    over.forEach(x=>{if(bench.length<BENCH)bench.push({...x,w:true});else extra++});
-  }
-  const by={};LINES.forEach(l=>by[l]=xi.filter(x=>(x.g||GRP[x.pos]||'MED')===l));
-  const slot=(x,g)=>x?`<div class="pl${x.w?' wish':''}"><i>${x.o||'–'}</i><span>${esc(shortN(x.n))}</span><em>${esc(x.pos||g)}</em></div>`:`<div class="pl empty"><i>${g}</i><span>&nbsp;</span></div>`;
-  const R2=rows.map(([g,n])=>({g,n,L:[]}));
-  LINES.forEach(g=>{
-    const rs=R2.filter(r=>r.g===g),m=rs.length;
-    const pref=x=>{if(m<2)return 0;const p=x.pos;if(p==='CDM')return 0;if(p==='CAM'||p==='LM'||p==='RM')return m-1;if(p==='CM')return m>2?1:0;return 0};
-    by[g].slice().sort((a,b)=>pref(a)-pref(b)).forEach(x=>{const want=pref(x);const order=[...Array(m).keys()].sort((i,j)=>Math.abs(i-want)-Math.abs(j-want)||j-i);const r=order.map(i=>rs[i]).find(r=>r.L.length<r.n);if(r)r.L.push(x)});
-  });
-  const rowsH=R2.map(({g,n,L})=>{
-    const cells=Array(n).fill(null),mid=(n-1)/2;
-    L.slice().sort((a,b)=>(SIDE[a.pos]??1)-(SIDE[b.pos]??1)).forEach(x=>{const sd=SIDE[x.pos]??1;
-      const idx=[...Array(n).keys()].filter(i=>!cells[i]).sort((i,j)=>sd===0?i-j:sd===2?j-i:Math.abs(i-mid)-Math.abs(j-mid))[0];if(idx!=null)cells[idx]=x});
-    return `<div class="prow">${cells.map(x=>slot(x,g)).join('')}</div>`}).reverse().join('');
-  const benchH=Array.from({length:BENCH},(_,i)=>bench[i]?slot(bench[i],bench[i].g):`<div class="pl empty"><i>SUP</i><span>&nbsp;</span></div>`).join('');
-  const hasW=xi.some(x=>x.w)||bench.some(x=>x.w);
-  return `<div class="pitch"><div class="pform">${f}</div>${rowsH}</div><div class="benchrow"><span>Banquillo</span>${benchH}</div>${hasW||extra?`<p class="small mut" style="margin:8px 0 0">${hasW?'<span class="legw"></span> De tu prelista (los de más media que siguen libres). ':''}${extra?`<b>+${extra} más</b> en tu lista por si te los quitan.`:''}</p>`:''}`;
-}
 const formOf=pid=>FORMS[P(pid).form]?P(pid).form:'4-4-2';
-function squad(pid){const f=FORMS[formOf(pid)],c={POR:0,DEF:0,MED:0,DEL:0,SUP:0};(P(pid).fich||[]).forEach(x=>{if(x.slot==='SUP')c.SUP++;else c[x.g||GRP[x.pos]||'MED']++});return{f,c}}
-function slotFor(pid,g){const {f,c}=squad(pid);if((c[g]||0)<f[g])return 'XI';if(c.SUP<BENCH)return 'SUP';return null}
-function missing(pid){const {f,c}=squad(pid);return LINES.filter(l=>c[l]<f[l]).map(l=>(f[l]-c[l])+' '+l).concat(c.SUP<BENCH?[(BENCH-c.SUP)+' suplente'+(BENCH-c.SUP>1?'s':'')]:[])}
+function filledSlots(pid){const ids=new Set(slotsOf(pid).all.map(x=>x.id)),m={};(P(pid).fich||[]).forEach(f=>{if(ids.has(f.slot)&&!m[f.slot])m[f.slot]=f});return m}
+function emptySlots(pid){const f=filledSlots(pid);return slotsOf(pid).all.filter(x=>!f[x.id])}
+const shortN=n=>{n=String(n||'');const i=n.indexOf('. ');if(i>0&&i<3)n=n.slice(i+2);return n.length>12&&n.includes(' ')?n.split(' ').slice(-1)[0]:n};
+function missing(pid){const e=emptySlots(pid);return e.length?[e.length+' hueco'+(e.length>1?'s':'')]:[]}
 /* ---------- almacenamiento: Supabase ---------- */
 const SB_URL='https://sxidqtavrzalnalughzh.supabase.co',SB_KEY='sb_publishable_JrxIqhKpN36HSAj70tYgMQ_3_4jxCxD';
 const COLS=['players','matches','config','wish','picks'];
@@ -697,6 +682,8 @@ function render(){
 
   // inicio
   route();
+  {const mp=me&&S.players[me];$('#fJoin').hidden=!!mp&&!joinOther;$('#joinDone').hidden=!mp||joinOther;
+   if(mp)$('#joinDone').innerHTML=`<h3>Ya estás inscrito</h3><p>Como <b>${esc(mp.name)}</b> · ${mp.food==='kebab'?'Kebab':'Pizza'} · ${pads(mp)} mando${pads(mp)===1?'':'s'}. Puedes cambiar la comida y los mandos en tu fila de la lista.</p><div class="row">${canSee('midraft')?'<a href="#midraft"><button class="btn">'+(mp.team?'Ir a mi plantilla':'Elegir club y preparar plantilla')+'</button></a>':''}<button class="ghost sm" data-act="iamnot">No soy ${esc(mp.name)}</button>${PIN?'<button class="ghost sm" data-act="joinother">Inscribir a otra persona</button>':''}</div>`}
   $('#showBox').innerHTML=GATED.map(([k,l])=>`<label class="check" style="margin:0 16px 0 0"><input type="checkbox" data-act="show" data-k="${k}" ${canSeeCfg(k)?'checked':''}> ${l}</label>`).join('');
   const meOk=me&&S.players[me];$('#ctaJoin').hidden=!!meOk;$('#ctaPrep').hidden=!meOk||!canSee('midraft');
   $('#hFormat').textContent=c.mode==='parejas'?'Parejas rotativas':'Individual';
@@ -728,7 +715,7 @@ const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 let FD=null;
 fetch('players.json').then(r=>r.json()).then(d=>{
   const byId=new Map(),clubOva=new Map();
-  const pl=d.p.map(([id,n,o,pos,club,long])=>{const x={id:String(id),n,o,pos,club,g:GRP[pos]||'MED',k:norm(n+' '+long+' '+club)};byId.set(x.id,x);return x});
+  const pl=d.p.map(([id,n,o,pos,club,long,ps])=>{const x={id:String(id),n,o,pos,club,ps:(ps||pos).split(','),g:GRP[pos]||'MED',k:norm(n+' '+long+' '+club)};byId.set(x.id,x);return x});
   const cl=d.c.map(([n,o,lg])=>{clubOva.set(norm(n),o);return{n,o,lg,k:norm(n+' '+lg)}});
   FD={pl,byId,cl,clubOva};render();
 }).catch(e=>{console.warn(e);FD={pl:[],byId:new Map(),cl:CLUBS.map(n=>({n,o:0,lg:'',k:norm(n)})),clubOva:new Map()};render()});
@@ -757,18 +744,17 @@ function taken(){
   players().forEach(p=>{if(p.team)club.set(norm(p.team),p.id);(p.fich||[]).forEach(f=>pl.set(f.id||('n:'+norm(f.n)),p.id))});
   return{club,pl};
 }
-const wishOf=pid=>({clubs:[],pl:[],man:[],...(S.wish[pid]||{})});
+const wishOf=pid=>({clubs:[],pl:[],man:[],slots:{},...(S.wish[pid]||{})});
 function itemFromId(id,pid){
-  if(id.startsWith('m:')){const m=wishOf(pid).man.find(x=>x.id===id);return m?{id,n:m.n,o:0,pos:'',club:m.club,g:m.g}:null}
+  if(id.startsWith('m:')){const m=wishOf(pid).man.find(x=>x.id===id);return m?{id,n:m.n,o:0,pos:m.pos||'',ps:[m.pos||''],club:m.club,g:GRP[m.pos]||'MED'}:null}
   return FD&&FD.byId.get(id)||null;
 }
 function fichStatus(x,pid,T){
   const k=x.id.startsWith('m:')?'n:'+norm(x.n):x.id;
   if(T.pl.has(k))return{ok:false,t:'Cogido por '+P(T.pl.get(k)).name};
   if(!x.id.startsWith('m:')&&T.pl.has('n:'+norm(x.n)))return{ok:false,t:'Cogido por '+P(T.pl.get('n:'+norm(x.n))).name};
-  const sl=slotFor(pid,x.g);
-  if(!sl)return{ok:false,t:'No te cabe: '+x.g+' y banquillo completos'};
-  return{ok:true,t:sl==='SUP'?'Libre · iría al banquillo':'Libre',slot:sl};
+  if(!emptySlots(pid).length)return{ok:false,t:'Plantilla completa'};
+  return{ok:true,t:'Libre'};
 }
 function clubStatus(n,T){const o=T.club.get(norm(n));return o?{ok:false,t:'Cogido por '+P(o).name}:{ok:true,t:'Libre'}}
 
@@ -787,9 +773,11 @@ async function doPick2(pid,kind,x){
     await put('picks',uid(),{pid,kind,v:x.n,o:x.o||clubO(x.n),at:Date.now()});
   }else if(kind==='fich'){
     const s2=fichStatus(x,pid,T);if(!s2.ok){toast(s2.t);return false}
+    const sid=x.slotId||(emptySlots(pid)[0]||{}).id,spos=slotPos(pid,sid);
+    if(!sid||filledSlots(pid)[sid]){toast('Ese hueco ya está ocupado');return false}
     const id=x.id.startsWith('m:')?'':x.id;
-    await put('players',pid,{...p,form:formOf(pid),fich:[...(p.fich||[]),{id,n:x.n,from:x.club,o:x.o||0,pos:x.pos||'',g:x.g,slot:s2.slot,ok:false}]});
-    await put('picks',uid(),{pid,kind,v:x.n,from:x.club,o:x.o||0,pos:x.pos||'',slot:s2.slot,r:st.r,at:Date.now()});
+    await put('players',pid,{...p,form:formOf(pid),fich:[...(p.fich||[]),{id,n:x.n,from:x.club,o:x.o||0,pos:x.pos||'',g:x.g,slot:sid,spos,ok:false}]});
+    await put('picks',uid(),{pid,kind,v:x.n,from:x.club,o:x.o||0,pos:x.pos||'',spos,r:st.r,at:Date.now()});
   }else{
     await put('players',pid,{...p,card:x});
     await put('picks',uid(),{pid,kind,v:x,at:Date.now()});
@@ -800,13 +788,14 @@ function bestAuto(pid,kind){
   const T=taken(),w=wishOf(pid);
   if(kind==='club')return w.clubs.map(n=>({n,o:clubO(n)})).filter(x=>clubStatus(x.n,T).ok).sort((a,b)=>b.o-a.o)[0]||(FD&&FD.cl.find(x=>clubStatus(x.n,T).ok))||null;
   if(kind==='fich'){
-    const rank=L=>L.map(x=>[x,fichStatus(x,pid,T)]).filter(([,s2])=>s2.ok).sort((a,b)=>(b[1].slot==='XI')-(a[1].slot==='XI')||b[0].o-a[0].o).map(([x])=>x);
-    const mine=rank([...w.pl,...w.man.map(m=>m.id)].map(id=>itemFromId(id,pid)).filter(Boolean));
-    if(mine.length)return mine[0];
-    if(!FD)return null;
-    const needXI=LINES.filter(l=>slotFor(pid,l)==='XI');
-    return FD.pl.find(x=>needXI.includes(x.g)&&fichStatus(x,pid,T).ok)||FD.pl.find(x=>fichStatus(x,pid,T).ok)||null;
+    const em=emptySlots(pid),xi=em.filter(e=>e.pos!=='SUP'),use=xi.length?xi:em;
+    const cands=use.map(e=>{const x=(w.slots[e.id]||[]).map(id=>itemFromId(id,pid)).find(x=>x&&fichStatus(x,pid,T).ok);return x?{...x,slotId:e.id}:null}).filter(Boolean).sort((a,b)=>(b.o||0)-(a.o||0));
+    if(cands.length)return cands[0];
+    if(!FD||!use.length)return null;
+    for(const e of use){const x=FD.pl.find(x=>fits(x,e.pos)&&fichStatus(x,pid,T).ok);if(x)return{...x,slotId:e.id}}
+    return null;
   }
+
   const pool=cardPool(cfg(),players().length).filter(([,l])=>l>0);return pool.length?pool[0][0]:null;
 }
 let autoKey='';
@@ -843,14 +832,14 @@ function renderDraft(c,ps){
     ${p.team?`<button class="ghost sm" data-act="unpick" data-p="${esc(i)}">Deshacer</button>`:''}</span></li>`}).join(''):'';
   const all=ps.filter(p=>p.team&&(p.fich||[]).length);
   $('#sheet').hidden=!all.length;
-  $('#sheetList').innerHTML=all.map(p=>`<li><b>${esc(p.team)}</b> <span class="mut small">(${esc(p.name)})</span><ul>${p.fich.map((f,k)=>`<li><label class="check" style="margin:4px 0"><input type="checkbox" data-act="fichok" data-p="${esc(p.id)}" data-i="${k}" ${f.ok?'checked':''}> ${esc(f.n)} <span class="mut small">← ${esc(f.from)}</span></label></li>`).join('')}</ul></li>`).join('');
+  $('#sheetList').innerHTML=all.map(p=>`<li><b>${esc(p.team)}</b> <span class="mut small">(${esc(p.name)})</span><ul>${p.fich.map((f,k)=>`<li><label class="check" style="margin:4px 0"><input type="checkbox" data-act="fichok" data-p="${esc(p.id)}" data-i="${k}" ${f.ok?'checked':''}> ${esc(f.n)} <span class="mut small">(${esc(PES[f.spos]||'')}) ← ${esc(f.from)}</span></label></li>`).join('')}</ul></li>`).join('');
   const tot=all.reduce((n,p)=>n+p.fich.length,0),ok=all.reduce((n,p)=>n+p.fich.filter(f=>f.ok).length,0);
   $('#sheetCount').textContent=`${ok} de ${tot} hechos`;
 }
 const wishCount=pid=>{const w=wishOf(pid);return w.clubs.length+w.pl.length+w.man.length};
 
 /* ---------- Mi draft (móvil) ---------- */
-let me=null,actAs=null,tab='POR',wasMyTurn=false,clubEdit=false;
+let me=null,actAs=null,wasMyTurn=false,clubEdit=false,joinOther=false;
 try{me=localStorage.getItem('castallaMe');if(!myPin)me=null}catch(e){}
 const acting=()=>actAs||me;
 function renderMi(c,ps){
@@ -863,48 +852,59 @@ function renderMi(c,ps){
   main.hidden=false;
   box.innerHTML=`<div class="row small mut">${actAs?`<span class="tag t-pizza">Modo organizador</span> Eligiendo por <b>${nm(pid)}</b> <button class="sm ghost" data-act="actoff">Volver</button>`:`Eres <b>${nm(pid)}</b> <button class="sm ghost" data-act="iamnot">Cambiar</button>`}</div>`;
   const st=draftState(c),mine=st.cur===pid,p=P(pid);
-  if(mine&&!wasMyTurn){if(!actAs)try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}if(st.phase==='card')tab='cartas';else if(tab==='cartas')tab='POR'}
+  if(mine&&!wasMyTurn){if(!actAs)try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}curSlot=null}
   wasMyTurn=mine;
-  if(st.phase==='card'&&mine)tab='cartas';
-  if(tab==='cartas'&&st.phase!=='card')tab='POR';
   const pos=st.q?st.q.findIndex(x=>x.pid===pid):-1;
   $('#myBanner').innerHTML=st.phase==='off'?`<div class="banner small">El draft de jugadores es <b>en directo el día de la cena</b>. Antes, elige tu club base y prepara tu plantilla de preferencias: cuando te toque, elegirás en un toque entre los que sigan libres. Tus compañeros no ven tu lista.</div>`
     :st.phase==='done'?`<div class="banner"><b>Draft terminado.</b> ¡A jugar!</div>`
-    :mine?`<div class="banner go"><b class="big">¡Te toca!</b>Elige ${PHL[st.phase]} · <span data-timer></span></div>`
+    :mine?`<div class="banner go"><b class="big">¡Te toca!</b>${st.phase==='card'?'Elige tu carta':'Toca un hueco libre y ficha'} · <span data-timer></span></div>`
     :`<div class="banner">Le toca a <b>${nm(st.cur)}</b> (${PHL[st.phase]}). ${pos>0?`Tú eliges dentro de <b>${pos}</b> turno${pos>1?'s':''}.`:pos<0?'Ya has hecho todas tus elecciones.':''} <span class="mut small" data-timer></span></div>`;
   const fs=$('#myForm');if(!fs.options.length)fs.innerHTML=Object.keys(FORMS).map(k=>`<option>${k}</option>`).join('');
   setVal('#myForm',formOf(pid));fs.disabled=(p.fich||[]).length>0;fs.title=fs.disabled?'La formación queda fijada al hacer tu primer fichaje':'';
-  const sq=squad(pid);
-  $('#myPitch').innerHTML=pitchHtml(pid);
-  $('#myTeam').innerHTML=(p.team?`<span class="tag t-club">Club base: ${esc(p.team)}</span>`:'<span class="mut small">Sin club base todavía</span>')+(p.fich||[]).map(f=>`<span class="tag ${f.slot==='SUP'?'t-club':'t-pizza'}">${esc(f.pos?f.pos+' · ':'')}${esc(f.n)}${f.slot==='SUP'?' (sup.)':''}</span>`).join('')+(p.card&&CARDS[p.card]?`<span class="tag t-kebab">${CARDS[p.card].n}</span>`:'');
-  const w=wishOf(pid),T=taken();
-  const cnt={club:w.clubs.length,POR:0,DEF:0,MED:0,DEL:0};
-  [...w.pl,...w.man.map(m=>m.id)].forEach(id=>{const x=itemFromId(id,pid);if(x&&cnt[x.g]!=null)cnt[x.g]++});
+  migrateWish(pid);
   renderClubStep(pid,st);
   const showPl=!!p.team||st.phase!=='off'||!!actAs;$('#plSection').hidden=!showPl;
-  const tabsL=[['POR','POR'],['DEF','DEF'],['MED','MED'],['DEL','DEL']];if(st.phase==='card')tabsL.push(['cartas','Cartas']);
-  $('#tabs').innerHTML=tabsL.map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-act="tab" data-t="${k}">${l}${cnt[k]!=null?`<span class="n">${cnt[k]}</span>`:''}</button>`).join('');
-  const canClub=st.phase==='off'||!!PIN,canFich=mine&&st.phase==='fich';
-  $('#cardPick').innerHTML='';$('#searchBox').hidden=tab==='cartas';$('#manualBox').hidden=false;
-  if(tab==='cartas'){
-    $('#tabHelp').textContent='Elige tu carta. Se usa una sola vez y se anuncia antes del partido.';
-    $('#wishList').innerHTML='';
-    $('#cardPick').innerHTML=`<div class="cards">${cardPool(c,ps.length).map(([k,left])=>`<button class="ccard" data-act="pickcard" data-c="${k}" ${left<=0||!mine?'disabled':''}><b>${CARDS[k].n}</b>${CARDS[k].d}<small>Quedan ${Math.max(left,0)}</small></button>`).join('')}</div>`;
-    return;
-  }
-  const row=(x,status,isClub,inList)=>`<li class="${status.ok?'':'taken'}"><div class="ova">${x.o||'–'}</div><div><div class="t">${esc(x.n)}</div><div class="s">${isClub?esc(x.lg||''):esc((x.pos?x.pos+' · ':'')+(x.club||''))} · <span class="${status.ok?'st-ok':'st-no'}">${esc(status.t)}</span></div></div>
-    <div class="acts">${(isClub?canClub:canFich)&&status.ok?`<button class="btn sm" data-act="${isClub?'pickclub':'pickpl'}" data-id="${esc(isClub?x.n:x.id)}">Elegir</button>`:''}${inList?`<button class="ghost sm" data-act="unwish" data-id="${esc(isClub?x.n:x.id)}" aria-label="Quitar de la lista">Quitar</button>`:`<button class="sm" data-act="wish" data-id="${esc(isClub?x.n:x.id)}">+ Lista</button>`}</div></li>`;
-  if(tab==='club'){
-    const open=st.phase==='off'||!!PIN;
-    $('#tabHelp').textContent=open?'Elige tu club base antes del torneo: pone la equipación y el estadio. El primero que reserva un club se lo queda. Puedes cambiarlo hasta que empiece el draft.':'El draft ya ha empezado: el club base ya no se puede cambiar.';
-    $('#wishList').innerHTML=p.team?`<li><div class="ova">${clubO(p.team)||'–'}</div><div><div class="t">${esc(p.team)}</div><div class="s st-ok">Tu club base</div></div><div class="acts"></div></li>`:'<li class="mut small" style="display:block">Todavía no tienes club base. Búscalo abajo y pulsa Elegir.</li>';
-  }else{
-    $('#tabHelp').textContent=(missing(pid).length?'Te faltan: '+missing(pid).join(', ')+'. ':'Plantilla completa. ')+(canFich?'Ficha de tu lista o busca otro.':'')+(canFich?'':'Si se acaba el tiempo, se ficha al de más media libre de tu lista que te quepa (y si no hay, al mejor libre del juego).');
-    const L=[...w.pl,...w.man.map(m=>m.id)].map(id=>itemFromId(id,pid)).filter(x=>x&&x.g===tab).sort((a,b)=>b.o-a.o);
-    $('#wishList').innerHTML=L.length?L.map(x=>row(x,fichStatus(x,pid,T),false,true)).join(''):`<li class="mut small" style="display:block">Aún no tienes ${tab} en tu lista.</li>`;
-  }
+  const canFich=mine&&st.phase==='fich';
+  if(canFich&&(!curSlot||filledSlots(pid)[curSlot])){const w=wishOf(pid),T=taken(),em=emptySlots(pid);const s2=em.find(e=>(w.slots[e.id]||[]).some(id=>{const x=itemFromId(id,pid);return x&&fichStatus(x,pid,T).ok}))||em[0];curSlot=s2?s2.id:null}
+  $('#plHelp').innerHTML=canFich?'<b style="color:var(--gold)">Toca un hueco libre y ficha a uno de su lista.</b>':'Toca cada puesto del campo para preparar su lista por orden de preferencia. En el círculo sale tu primera opción libre; el número indica cuántas más tienes.';
+  $('#myPitch').innerHTML=pitchHtml(pid);
+  renderSlotEd(pid);
+  $('#cardPick').innerHTML=st.phase==='card'?`<div class="panel" style="margin-bottom:12px"><h3>${mine?'Elige tu carta':'Ronda de cartas'}</h3><div class="cards">${cardPool(c,ps.length).map(([k,left])=>`<button class="ccard" data-act="pickcard" data-c="${k}" ${left<=0||!mine?'disabled':''}><b>${CARDS[k].n}</b>${CARDS[k].d}<small>Quedan ${Math.max(left,0)}</small></button>`).join('')}</div></div>`:'';
+  $('#myTeam').innerHTML=p.card&&CARDS[p.card]?`<span class="tag t-kebab">Carta: ${CARDS[p.card].n}</span>`:'';
+}
+let curSlot=null;
+function migrateWish(pid){
+  const w=wishOf(pid);if(!w.pl.length||Object.keys(w.slots).length||!FD||(pid!==me&&!PIN))return;
+  const sl=slotsOf(pid).all,slots={};
+  w.pl.map(id=>itemFromId(id,pid)).filter(Boolean).sort((a,b)=>b.o-a.o).forEach(x=>{const t=sl.filter(e=>e.pos!=='SUP'&&fits(x,e.pos)).sort((a,b)=>(slots[a.id]||[]).length-(slots[b.id]||[]).length)[0]||sl.find(e=>e.pos==='SUP');(slots[t.id]=slots[t.id]||[]).push(x.id)});
+  saveWish(pid,{...w,slots,pl:[]});
+}
+function slotCands(pid,id,T){return (wishOf(pid).slots[id]||[]).map(i=>itemFromId(i,pid)).filter(Boolean).map(x=>({x,s:fichStatus(x,pid,T)}))}
+function pitchHtml(pid){
+  const S2=slotsOf(pid),F=filledSlots(pid),T=taken();
+  const cell=e=>{const f=F[e.id];let h;
+    if(f)h=`<i>${f.o||'–'}</i><span>${esc(shortN(f.n))}</span><em>${PES[e.pos]}</em>`;
+    else{const av=slotCands(pid,e.id,T).filter(c=>c.s.ok);
+      h=av.length?`<i>${av[0].x.o||'–'}</i>${av.length>1?`<b class="more">+${av.length-1}</b>`:''}<span>${esc(shortN(av[0].x.n))}</span><em>${PES[e.pos]}</em>`:`<i>${e.pos==='SUP'?'SUP':PES[e.pos]}</i><span>&nbsp;</span>`;
+      return `<button class="pl ${av.length?'wish':'empty'}${curSlot===e.id?' sel':''}" data-act="slot" data-s="${e.id}" aria-label="${e.pos==='SUP'?'Suplente':PNAME[e.pos]}">${h}</button>`}
+    return `<button class="pl${curSlot===e.id?' sel':''}" data-act="slot" data-s="${e.id}" aria-label="${PNAME[e.pos]||'Suplente'}: ${esc(f.n)}">${h}</button>`};
+  return `<div class="pitch"><div class="pform">${formOf(pid)}</div>${S2.rows.map(r=>`<div class="prow">${r.map(cell).join('')}</div>`).reverse().join('')}</div><div class="benchrow"><span>Banquillo</span>${S2.bench.map(cell).join('')}</div>`;
+}
+function renderSlotEd(pid){
+  const ed=$('#slotEd');
+  if(!curSlot||!slotsOf(pid).all.some(x=>x.id===curSlot)){ed.hidden=true;curSlot=null;return}
+  ed.hidden=false;
+  const pos=slotPos(pid,curSlot),st=draftState(cfg()),T=taken(),f=filledSlots(pid)[curSlot];
+  const can=st.cur===pid&&st.phase==='fich'&&!f;
+  $('#seT').textContent=pos==='SUP'?'Suplente '+curSlot.slice(1):PES[pos]+' · '+PNAME[pos];
+  $('#seHelp').textContent=f?'Ya has fichado a '+f.n+' para este puesto.':'Ordena tu lista: la primera opción libre es la que sale en el campo'+(cfg().auto?' y la que se ficha si se te acaba el tiempo.':'.');
+  const L=slotCands(pid,curSlot,T);
+  $('#seList').innerHTML=L.length?L.map(({x,s:s2},i)=>`<li class="${s2.ok?'':'taken'}"><div class="ova">${x.o||'–'}</div><div><div class="t">${i+1}. ${esc(x.n)}</div><div class="s">${esc((x.ps||[x.pos]).join(', '))} · ${esc(x.club||'')} · <span class="${s2.ok?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
+    <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="ghost sm" data-act="mv" data-d="-1" data-i="${i}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><button class="ghost sm" data-act="mv" data-d="1" data-i="${i}" aria-label="Bajar" ${i===L.length-1?'disabled':''}>▼</button><button class="ghost sm" data-act="unwish" data-id="${esc(x.id)}" aria-label="Quitar">✕</button></div></li>`).join(''):'<li class="mut small" style="display:block">Aún no tienes a nadie para este puesto. Busca abajo y añade varios, por orden de preferencia.</li>';
+  $('#qAll').parentElement.hidden=pos==='SUP';
   renderResults();
 }
+
 function renderClubStep(pid,st){
   const p=P(pid),open=st.phase==='off'||!!PIN,T=taken();
   if(!p.team)clubEdit=true;
@@ -921,21 +921,16 @@ function renderClubStep(pid,st){
 }
 $('#cq').addEventListener('input',()=>{const pid=acting();if(pid)renderClubStep(pid,draftState(cfg()))});
 function renderResults(){
-  const pid=acting();if(!pid||!FD||tab==='cartas'){$('#results').innerHTML='';return}
-  const q=norm($('#q').value.trim()),min=+$('#qMin').value,w=wishOf(pid),T=taken(),st=draftState(cfg()),mine=st.cur===pid;
-  let L;
-  if(tab==='club')L=FD.cl.filter(x=>x.o>=min&&(!q||x.k.includes(q))).slice(0,25);
-  else L=FD.pl.filter(x=>x.g===tab&&x.o>=min&&(!q||x.k.includes(q))).slice(0,25);
-  if(!q&&!min){L=L.slice(0,12)}
-  $('#results').innerHTML=(q||min?'':'<li class="small mut" style="display:block">Los mejores de FIFA 21. Escribe para buscar.</li>')+L.map(x=>{
-    const isClub=tab==='club',inList=isClub?true:w.pl.includes(x.id);
-    const status=isClub?(norm(P(pid).team)===norm(x.n)?{ok:true,t:'Tu club'}:clubStatus(x.n,T)):fichStatus(x,pid,T);
-    const can=isClub?(st.phase==='off'||!!PIN)&&status.ok&&status.t!=='Tu club':mine&&st.phase==='fich'&&status.ok;
-    return `<li class="${status.ok?'':'taken'}"><div class="ova">${x.o}</div><div><div class="t">${esc(x.n)}</div><div class="s">${isClub?esc(x.lg):esc(x.pos+' · '+x.club)} · <span class="${status.ok?'st-ok':'st-no'}">${esc(status.t)}</span></div></div>
-      <div class="acts">${can?`<button class="btn sm" data-act="${isClub?'pickclub':'pickpl'}" data-id="${esc(isClub?x.n:x.id)}">Elegir</button>`:''}${isClub?'':inList?'<span class="small mut">En tu lista</span>':`<button class="sm" data-act="wish" data-id="${esc(x.id)}">+ Lista</button>`}</div></li>`}).join('')||'<li class="mut small" style="display:block">Sin resultados.</li>';
+  const pid=acting();if(!pid||!FD||!curSlot){$('#results').innerHTML='';return}
+  const pos=slotPos(pid,curSlot),q=norm($('#q').value.trim()),all=$('#qAll').checked||pos==='SUP',w=wishOf(pid),T=taken(),st=draftState(cfg());
+  const inL=new Set(w.slots[curSlot]||[]),can=st.cur===pid&&st.phase==='fich'&&!filledSlots(pid)[curSlot];
+  const L=FD.pl.filter(x=>(all||fits(x,pos))&&(!q||x.k.includes(q))&&!inL.has(x.id)).slice(0,q?25:10);
+  $('#results').innerHTML=(q?'':`<li class="small mut" style="display:block">${pos==='SUP'?'Los mejores de FIFA 21':'Los mejores '+PES[pos]+' de FIFA 21'}. Escribe para buscar.</li>`)+L.map(x=>{const s2=fichStatus(x,pid,T);
+    return `<li class="${s2.ok?'':'taken'}"><div class="ova">${x.o}</div><div><div class="t">${esc(x.n)}</div><div class="s">${esc(x.ps.join(', '))} · ${esc(x.club)} · <span class="${s2.ok?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
+      <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="sm" data-act="wish" data-id="${esc(x.id)}">+ Añadir</button></div></li>`}).join('')||'<li class="mut small" style="display:block">Sin resultados.</li>';
 }
-$('#q').addEventListener('input',renderResults);
-$('#myForm').addEventListener('change',e=>{const pid=acting();if(!pid)return;const p=S.players[pid];if((p.fich||[]).length){toast('La formación ya está fijada');render();return}put('players',pid,{...p,form:e.target.value})});$('#qMin').addEventListener('change',renderResults);
+$('#q').addEventListener('input',renderResults);$('#qAll').addEventListener('change',renderResults);
+$('#myForm').addEventListener('change',e=>{const pid=acting();if(!pid)return;const p=S.players[pid];if((p.fich||[]).length){toast('La formación ya está fijada');render();return}put('players',pid,{...p,form:e.target.value})});
 function saveWish(pid,w){put('wish',pid,w)}
 
 /* ---------- Pantalla TV ---------- */
@@ -961,7 +956,7 @@ function renderTV(c,ps){
     lastReveal=lp.id;
     const who=nm(lp.pid);
     $('#tvReveal').innerHTML=lp.kind==='club'?`<div class="reveal"><div class="ova">${lp.o||'–'}</div><div><div class="rs">${who} elige club base</div><div class="rn">${esc(lp.v)}</div></div></div>`
-      :lp.kind==='fich'?`<div class="reveal"><div class="ova">${lp.o||'–'}</div><div><div class="rs">${who} ficha a</div><div class="rn">${esc(lp.v)}</div><div class="rs">${esc(lp.pos||'')}${lp.slot==='SUP'?' · suplente':' · titular'} · de ${esc(lp.from)} a ${esc(P(lp.pid).team)}</div></div></div>`
+      :lp.kind==='fich'?`<div class="reveal"><div class="ova">${lp.o||'–'}</div><div><div class="rs">${who} ficha a</div><div class="rn">${esc(lp.v)}</div><div class="rs">${esc(lp.pos||'')}${lp.spos==='SUP'?' · suplente':lp.spos?' · titular de '+PES[lp.spos]:''} · de ${esc(lp.from)} a ${esc(P(lp.pid).team)}</div></div></div>`
       :`<div class="reveal"><div class="ova">★</div><div><div class="rs">${who} se lleva la carta</div><div class="rn">${CARDS[lp.v]?CARDS[lp.v].n:''}</div></div></div>`;
   }
   if(st.phase!=='off'&&!lp)$('#tvReveal').innerHTML='';
@@ -1085,7 +1080,7 @@ function renderRules(c){
   <li><b>Cómo se elige:</b> el turno sale en la Pantalla TV. Cada uno elige desde su móvil, en Mi draft, donde puede preparar antes una lista de clubes y de jugadores por posición. Hay ${c.turnSec?c.turnSec+' segundos por turno':'tiempo libre por turno'}${c.turnSec&&c.auto?': si se acaba, la app elige el mejor libre de tu lista (o, si no queda ninguno, el mejor libre del juego)':''}.</li>
   <li><b>Antes del torneo, el club base:</b> cada jugador reserva un club de FIFA 21 en Mi draft (solo clubes, nada de selecciones). El primero que lo reserva se lo queda, y se puede cambiar hasta que empiece el draft. Pone la equipación y el estadio; sus futbolistas no cuentan si no los fichas.</li>
   <li><b>En directo, 14 rondas de fichajes:</b> en serpiente (la ronda 1 en el orden sorteado, la 2 al revés, y así). Cada uno ficha <b>14 futbolistas: 11 titulares y 3 suplentes</b>, de cualquier club de FIFA 21. Un jugador fichado ya no lo puede coger nadie más.</li>
-  <li><b>Formación:</b> cada uno elige la suya antes de su primer fichaje (4-4-2, 4-3-3, 4-2-3-1, 3-5-2…). Marca cuántos porteros, defensas, medios y delanteros lleva de titulares. Lo que fiches de una línea ya completa va al banquillo, y cuando titulares y banquillo están llenos en esa línea, la app no deja ficharlo.</li>
+  <li><b>Formación y puestos:</b> cada uno elige su formación antes de su primer fichaje (4-4-2, 4-3-3, 4-2-3-1, 3-5-2…). Cada fichaje va a un puesto exacto del once (POR, LI, DFC, LD, MCD, MC, MCO, MI, MD, EI, ED, DC) o a uno de los 3 huecos del banquillo, y cada puesto solo admite un jugador.</li>
   ${c.cards?`<li><b>Ronda final, cartas:</b> en orden inverso al sorteado. Cada jugador se lleva una carta de un solo uso, que tiene que anunciar <b>antes</b> de empezar el partido.</li>`:''}</ol>
   ${c.cards?`<div class="ctable">${Object.entries(CARDS).filter(([k])=>par||k!=='mando').map(([k,v])=>`<div><b>${v.n}</b> · ${v.d}</div>`).join('')}</div>`:''}
   ${c.fich?`<p>Al terminar el draft, el organizador hace los traspasos en el FIFA (Personalizar → Editar equipos → Traspasar jugadores) siguiendo la hoja de fichajes de la app. En cada partido solo pueden jugar tus 14 fichados: los 11 titulares de inicio y los 3 suplentes en el banquillo. Los demás futbolistas del club base no pueden salir al campo.</p>`:''}
@@ -1130,7 +1125,7 @@ $('#fJoin').addEventListener('submit',async e=>{
   const nid=uid(),data={name,food,nota:$('#fNota').value.trim(),mando:+$('#fMando').value,team:'',card:'',at:Date.now()};
   const {error}=await sb.rpc('player_join',{p_id:nid,p_pin:pin,p_data:data});
   if(error){$('#joinMsg').textContent='No se ha podido completar la inscripción. Inténtalo de nuevo.';console.warn(error);return}
-  S.players={...S.players,[nid]:data};setMe(nid,pin);
+  S.players={...S.players,[nid]:data};if(joinOther){joinOther=false;toast(name+' inscrito. Su PIN es el que has puesto.');e.target.reset();render();return}setMe(nid,pin);
   $('#joinMsg').innerHTML=`<b>¡Hecho, ${esc(name)}!</b> Apuntado con ${food}. ${canSee('midraft')?'Ahora elige tu club base y prepara tu plantilla de preferencias para el draft.<br><a href="#midraft"><button class="btn" type="button" style="margin-top:10px">Elegir club y preparar plantilla</button></a>':''}`;
   render();
   e.target.reset();
@@ -1149,11 +1144,12 @@ $('#cTurn').addEventListener('change',e=>setCfg({turnSec:Math.max(0,Math.min(600
 $('#cAuto').addEventListener('change',e=>setCfg({auto:e.target.checked}));
 $('#bFull').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Este navegador no deja ponerla a pantalla completa'))}catch(e){}});
 $('#bManual').addEventListener('click',()=>{
-  const pid=acting();if(!pid)return;
+  const pid=acting();if(!pid||!curSlot)return;
   const n=$('#mName').value.trim(),club=$('#mClub').value.trim();
   if(!n||!club){toast('Pon el nombre y su club');return}
-  const w=wishOf(pid);saveWish(pid,{...w,man:[...w.man,{id:'m:'+uid(),n,club,g:tab}]});
-  $('#mName').value='';$('#mClub').value='';toast(n+' añadido a tu lista ('+tab+')');
+  const w=wishOf(pid),mid='m:'+uid(),pos=slotPos(pid,curSlot);
+  saveWish(pid,{...w,man:[...w.man,{id:mid,n,club,pos:pos==='SUP'?'CM':pos}],slots:{...w.slots,[curSlot]:[...(w.slots[curSlot]||[]),mid]}});
+  $('#mName').value='';$('#mClub').value='';toast(n+' añadido');
 });
 ['cMode','cRounds','cHalf','cCons','cCards','cPads'].forEach(id=>$('#'+id).addEventListener('change',async e=>{
   const el=e.target,key={cMode:'mode',cRounds:'rounds',cHalf:'half',cCons:'consoles',cCards:'cards',cPads:'homePads'}[id];
@@ -1192,18 +1188,23 @@ document.addEventListener('click',async e=>{
   if(act==='iamnot'){logoutMe()}
   if(act==='actas'){if(!(await getPin()))return;actAs=pid;wasMyTurn=false;location.hash='#midraft';render()}
   if(act==='actoff'){actAs=null;location.hash='#draft';render()}
-  if(act==='tab'){tab=b.dataset.t;render()}
   if(act==='pin'){await getPin()}
   if(act==='show'){const k=b.dataset.k,on=b.checked;if(!(await setCfg({show:{...(cfg().show||{}),[k]:on}})))render();else toast((GATED.find(x=>x[0]===k)||[])[1]+(on?' abierta':' oculta')+' para los jugadores')}
   if(act==='wish'||act==='unwish'){
-    const id=acting();if(!id)return;const w=wishOf(id),v=b.dataset.id;
-    if(tab==='club')saveWish(id,{...w,clubs:act==='wish'?[...new Set([...w.clubs,v])]:w.clubs.filter(x=>x!==v)});
-    else if(v.startsWith('m:'))saveWish(id,{...w,man:w.man.filter(x=>x.id!==v)});
-    else saveWish(id,{...w,pl:act==='wish'?[...new Set([...w.pl,v])]:w.pl.filter(x=>x!==v)});
+    const id=acting();if(!id||!curSlot)return;const w=wishOf(id),v=b.dataset.id,cur=w.slots[curSlot]||[];
+    const nl=act==='wish'?[...cur.filter(x=>x!==v),v]:cur.filter(x=>x!==v);
+    const nw={...w,slots:{...w.slots,[curSlot]:nl}};
+    if(act==='unwish'&&v.startsWith('m:')&&!Object.entries(nw.slots).some(([,l])=>l.includes(v)))nw.man=w.man.filter(x=>x.id!==v);
+    saveWish(id,nw);if(act==='wish')toast('Añadido como opción '+nl.length);
   }
+  if(act==='mv'){const id=acting(),w=wishOf(id),l=[...(w.slots[curSlot]||[])],i=+b.dataset.i,j=i+ +b.dataset.d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];saveWish(id,{...w,slots:{...w.slots,[curSlot]:l}})}
+  if(act==='slot'){curSlot=curSlot===b.dataset.s?null:b.dataset.s;$('#q').value='';render();if(curSlot)setTimeout(()=>$('#slotEd').scrollIntoView({behavior:'smooth',block:'start'}),50)}
+  if(act==='slotclose'){curSlot=null;render()}
+  if(act==='joinother'){joinOther=true;render()}
+
   if(act==='pickclub'){const id=acting(),v=b.dataset.id,st=draftState(cfg());if(st.phase!=='off'&&!PIN){toast('El draft ya ha empezado');return}if(!clubStatus(v,taken()).ok){toast(v+' ya está cogido');return}if(await put('players',id,{...S.players[id],team:v})){clubEdit=false;$('#cq').value='';render();toast('¡'+v+' es tu club base! Ahora prepara tu plantilla.')}}
   if(act==='clubedit'){clubEdit=!clubEdit;render()}
-  if(act==='pickpl'){const id=acting(),x=itemFromId(b.dataset.id,id);if(x&&await doPick(id,'fich',x))toast('¡Fichado '+x.n+'!')}
+  if(act==='pickpl'){const id=acting(),x=itemFromId(b.dataset.id,id);if(x&&await doPick(id,'fich',{...x,slotId:curSlot})){toast('¡Fichado '+x.n+'!');curSlot=null;render()}}
   if(act==='fichok'){
     const p=S.players[pid],f=(p.fich||[]).map((x,i)=>i===+b.dataset.i?{...x,ok:b.checked}:x);
     put('players',pid,{...p,fich:f});
