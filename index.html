@@ -120,9 +120,9 @@ form input[type=text]{width:100%}
       </div>
       <label for="fNota">Nota para la cena (opcional)</label>
       <input type="text" id="fNota" name="nota" maxlength="40" placeholder="Sin cebolla, salsa picante…" autocomplete="off">
-      <label for="fPin">Tu PIN (4 cifras)</label>
+      <label for="fPin">Inventa un PIN de 4 cifras</label>
       <input type="password" id="fPin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required placeholder="••••" style="width:9em">
-      <p class="small mut" style="margin:4px 0 0">Lo necesitarás para entrar desde otro móvil. No se lo digas a nadie.</p>
+      <p class="small mut" style="margin:4px 0 0"><b style="color:var(--gold)">Invéntatelo y acuérdate de él.</b> Te lo pediremos para entrar desde otro móvil o navegador. No se lo digas a nadie.</p>
       <label for="fMando">¿Cuántos mandos traes? <span class="mut small">(en casa ya hay 2)</span></label>
       <select id="fMando" style="width:9em"><option value="0">Ninguno</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
       <div style="margin-top:16px"><button class="btn" type="submit">Inscribirme</button></div>
@@ -411,7 +411,7 @@ function logoutMe(){me=null;myPin=null;try{localStorage.removeItem('castallaMe')
 async function loginAs(pid){
   const nmx=(S.players[pid]||{}).name||'';
   const {data:has}=await sb.rpc('player_has_pin',{p_id:pid});
-  if(!has){const n=await askPin('Crea tu PIN, '+nmx,'Elige 4 cifras y recuérdalas: te las pedirá al entrar desde otro móvil.','Guardar');if(!n)return;if(!/^\d{4}$/.test(n)){toast('El PIN tiene que ser de 4 cifras');return}
+  if(!has){const n=await askPin('Crea tu PIN, '+nmx,'Invéntate 4 cifras y acuérdate de ellas: te las pediremos al entrar desde otro móvil o navegador.','Guardar');if(!n)return;if(!/^\d{4}$/.test(n)){toast('El PIN tiene que ser de 4 cifras');return}
     const {error}=await sb.rpc('player_claim',{p_id:pid,p_new:n});if(error){toast('No se ha podido guardar el PIN');return}setMe(pid,n);toast('PIN guardado');return}
   const n=await askPin('Hola, '+nmx,'Escribe tu PIN de jugador.','Entrar');if(!n)return;
   const {data:ok}=await sb.rpc('player_check',{p_id:pid,p_pin:n});
