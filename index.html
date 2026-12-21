@@ -219,6 +219,8 @@ form input[type=text]{width:100%}
 .pl i{font-style:normal;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1a1300;font:800 18px 'Barlow Condensed',sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .pl span{font-size:11px;font-weight:700;margin-top:3px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:100%;overflow-wrap:break-word;hyphens:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pl em{font-style:normal;font-size:10px;color:rgba(255,255,255,.75)}
+.pl.wish i{background:rgba(255,201,60,.18);border:2px solid var(--gold);color:#fff;box-shadow:none}.pl.wish span{opacity:.85;font-weight:600}
+.legw{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--gold);background:rgba(255,201,60,.18);vertical-align:-1px}
 .pl.empty i{background:transparent;border:2px dashed rgba(255,255,255,.6);color:rgba(255,255,255,.85);font-size:12px;box-shadow:none}
 .benchrow{display:flex;align-items:center;gap:6px;margin-top:8px;background:var(--deep);border-radius:12px;padding:8px}
 .benchrow>span{font-size:12px;color:var(--mut);writing-mode:vertical-rl;transform:rotate(180deg)}
@@ -416,11 +418,20 @@ const ROWS={'4-4-2':[['POR',1],['DEF',4],['MED',4],['DEL',2]],'4-3-3':[['POR',1]
 const DEPTH={CDM:0,CM:1,LM:1,RM:1,CAM:2};
 const SIDE={LB:0,LWB:0,LM:0,LW:0,CB:1,CDM:1,CM:1,CAM:1,ST:1,CF:1,GK:1,RB:2,RWB:2,RM:2,RW:2};
 const shortN=n=>{n=String(n||'');const i=n.indexOf('. ');if(i>0&&i<3)n=n.slice(i+2);return n.length>12&&n.includes(' ')?n.split(' ').slice(-1)[0]:n};
-function pitchHtml(pid){
-  const f=formOf(pid),rows=ROWS[f],fich=P(pid).fich||[];
+function pitchHtml(pid,withWish=true){
+  const f=formOf(pid),rows=ROWS[f],fich=(P(pid).fich||[]).map(x=>({...x,g:x.g||GRP[x.pos]||'MED'}));
   const xi=fich.filter(x=>x.slot!=='SUP'),bench=fich.filter(x=>x.slot==='SUP');
+  let extra=0;
+  if(withWish){
+    const T=taken(),w=wishOf(pid),cnt={POR:0,DEF:0,MED:0,DEL:0};xi.forEach(x=>cnt[x.g]++);
+    const lim=FORMS[f];
+    const cand=[...w.pl,...w.man.map(m=>m.id)].map(id=>itemFromId(id,pid)).filter(x=>x&&!T.pl.has(x.id.startsWith('m:')?'n:'+norm(x.n):x.id)&&!T.pl.has('n:'+norm(x.n))).sort((a,b)=>(b.o||0)-(a.o||0));
+    const over=[];
+    cand.forEach(x=>{if(cnt[x.g]<lim[x.g]){cnt[x.g]++;xi.push({...x,w:true})}else over.push(x)});
+    over.forEach(x=>{if(bench.length<BENCH)bench.push({...x,w:true});else extra++});
+  }
   const by={};LINES.forEach(l=>by[l]=xi.filter(x=>(x.g||GRP[x.pos]||'MED')===l));
-  const slot=(x,g)=>x?`<div class="pl"><i>${x.o||'–'}</i><span>${esc(shortN(x.n))}</span><em>${esc(x.pos||g)}</em></div>`:`<div class="pl empty"><i>${g}</i><span>&nbsp;</span></div>`;
+  const slot=(x,g)=>x?`<div class="pl${x.w?' wish':''}"><i>${x.o||'–'}</i><span>${esc(shortN(x.n))}</span><em>${esc(x.pos||g)}</em></div>`:`<div class="pl empty"><i>${g}</i><span>&nbsp;</span></div>`;
   const R2=rows.map(([g,n])=>({g,n,L:[]}));
   LINES.forEach(g=>{
     const rs=R2.filter(r=>r.g===g),m=rs.length;
@@ -433,7 +444,8 @@ function pitchHtml(pid){
       const idx=[...Array(n).keys()].filter(i=>!cells[i]).sort((i,j)=>sd===0?i-j:sd===2?j-i:Math.abs(i-mid)-Math.abs(j-mid))[0];if(idx!=null)cells[idx]=x});
     return `<div class="prow">${cells.map(x=>slot(x,g)).join('')}</div>`}).reverse().join('');
   const benchH=Array.from({length:BENCH},(_,i)=>bench[i]?slot(bench[i],bench[i].g):`<div class="pl empty"><i>SUP</i><span>&nbsp;</span></div>`).join('');
-  return `<div class="pitch"><div class="pform">${f}</div>${rowsH}</div><div class="benchrow"><span>Banquillo</span>${benchH}</div>`;
+  const hasW=xi.some(x=>x.w)||bench.some(x=>x.w);
+  return `<div class="pitch"><div class="pform">${f}</div>${rowsH}</div><div class="benchrow"><span>Banquillo</span>${benchH}</div>${hasW||extra?`<p class="small mut" style="margin:8px 0 0">${hasW?'<span class="legw"></span> De tu prelista (los de más media que siguen libres). ':''}${extra?`<b>+${extra} más</b> en tu lista por si te los quitan.`:''}</p>`:''}`;
 }
 const formOf=pid=>FORMS[P(pid).form]?P(pid).form:'4-4-2';
 function squad(pid){const f=FORMS[formOf(pid)],c={POR:0,DEF:0,MED:0,DEL:0,SUP:0};(P(pid).fich||[]).forEach(x=>{if(x.slot==='SUP')c.SUP++;else c[x.g||GRP[x.pos]||'MED']++});return{f,c}}
