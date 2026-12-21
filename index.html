@@ -88,7 +88,7 @@ nav a[aria-current]{color:var(--ink);background:var(--card2)}
       <span class="script">de Navidad</span>
       <p class="mut">CF Castalla Juvenil · Torneo de <span class="gname">FIFA 21</span> con draft, fichajes, cartas y liga única como la Champions.</p>
       <div class="facts">
-        <div class="fact"><span>Hora</span><b>20:30</b></div>
+        <div class="fact"><span>Hora</span><b id="hTime">20:30</b></div>
         <div class="fact"><span>Lugar</span><b>Cochera de Héctor</b></div>
         <div class="fact"><span>Cena</span><b>Pizza o kebab</b></div>
         <div class="fact"><span>Formato</span><b id="hFormat">—</b></div>
@@ -377,6 +377,8 @@ body.tvmode main{max-width:none;padding:2vw 3vw}
     <h3>Ajustes</h3>
     <div class="cfg">
       <div><label for="cMode">Formato</label><select id="cMode"><option value="parejas">Parejas rotativas</option><option value="individual">Individual (suizo)</option></select></div>
+      <div><label for="cStart">Hora de inicio</label><input type="time" id="cStart"></div>
+      <div><label for="cEnd">Hora de fin</label><input type="time" id="cEnd"></div>
       <div><label for="cPads">Mandos de casa</label><input type="number" id="cPads" min="0" max="8"></div>
       <div><label>Plantilla</label><div style="min-height:44px;display:flex;align-items:center;font-weight:700">11 + 3 suplentes</div></div>
       <div><label for="cRounds">Jornadas fase liga</label><input type="number" id="cRounds" min="1" max="30"></div>
@@ -456,7 +458,7 @@ const CARDS={
 };
 const CLUBS=['Real Madrid','FC Barcelona','Atlético de Madrid','Athletic Club','Real Sociedad','Villarreal CF','Real Betis','Sevilla FC','Valencia CF','Girona FC','RC Celta','CA Osasuna','RCD Mallorca','Rayo Vallecano','Getafe CF','Deportivo Alavés','RCD Espanyol','Levante UD','Elche CF','Real Oviedo','Manchester City','Liverpool','Arsenal','Chelsea','Manchester United','Tottenham Hotspur','Newcastle United','Aston Villa','FC Bayern München','Borussia Dortmund','Bayer 04 Leverkusen','RB Leipzig','Paris Saint-Germain','Olympique de Marseille','AS Monaco','Inter','AC Milan','Juventus','Napoli','AS Roma','Atalanta','Lazio','SL Benfica','FC Porto','Sporting CP','Ajax','PSV','Feyenoord','Galatasaray','Fenerbahçe','Celtic','Al Nassr','Al Hilal','LA Galaxy'];
 
-const DEF={mode:'parejas',rounds:4,half:4,consoles:1,cards:true,fich:2,turnSec:30,auto:true,homePads:2,game:'fifa21',paused:false,draftAt:0,draftOrder:[],show:{}};
+const DEF={mode:'parejas',rounds:4,half:4,consoles:1,cards:true,fich:2,turnSec:30,auto:true,homePads:2,start:'20:30',end:'00:00',game:'fifa21',paused:false,draftAt:0,draftOrder:[],show:{}};
 const GATED=[['inscripcion','Inscripción',false],['midraft','Mi draft',true],['tv','Pantalla TV',false],['torneo','Torneo',false],['clasificacion','Clasificación',false],['reglamento','Reglamento',true]];
 const S={players:{},matches:{},config:{},wish:{},picks:{}};
 const cfg=()=>({...DEF,...(S.config.main||{}),fich:14});
@@ -753,6 +755,7 @@ function render(){
 
   // inicio
   route();
+  $('#hTime').textContent=cfg().start;
   document.querySelectorAll('.gname').forEach(e=>e.textContent=gname());
   {const mp=me&&S.players[me],ps0=players();
    $('#loginBox').hidden=!!mp||!ps0.length;
@@ -1157,19 +1160,20 @@ function plan(c,n){
   const pickSec=c.turnSec?Math.min(c.turnSec,60)*0.6+4:25,draft=Math.ceil(n*(c.fich+(c.cards?1:0))*pickSec/60)+5,setup=Math.ceil(n*c.fich*20/60)+5;
   const ucl=n>=6,finN=c.mode==='parejas'?(ucl?3:2):(ucl?5:3);
   const finMin=Math.ceil(finN/1)*mm,roundMin=tandas*mm;
-  const start=20*60+30,end=24*60;
+  const tm=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(v||'');return m?+m[1]*60+ +m[2]:null};
+  const start=tm(c.start)??1230;let end=tm(c.end)??1440;if(end<=start)end+=1440;
   const fit=Math.max(1,Math.floor((end-start-draft-setup-finMin-10)/Math.max(roundMin,1)));
   const t1=start+draft,t2=t1+setup,t3=t2+c.rounds*roundMin,t4=t3+finMin;
   return{perRound,tandas,eq,fit,gpp:c.rounds*playing/n,t:[start,t1,t2,t3,t4],over:t4>end,draft,setup};
 }
 function renderTorneo(c,ps){
-  setVal('#cMode',c.mode);setVal('#cRounds',c.rounds);setVal('#cHalf',c.half);setVal('#cCons',c.consoles);setVal('#cCards',c.cards);setVal('#cPads',c.homePads);
+  setVal('#cMode',c.mode);setVal('#cRounds',c.rounds);setVal('#cHalf',c.half);setVal('#cCons',c.consoles);setVal('#cCards',c.cards);setVal('#cStart',c.start);setVal('#cEnd',c.end);setVal('#cPads',c.homePads);
   const n=inT().length||ps.length,pl=plan(c,n);
   const gpp=Number.isInteger(pl.gpp)?pl.gpp:pl.gpp.toFixed(1);
   $('#est').innerHTML=n<2?'<p class="mut">Cuando haya inscritos verás aquí el horario previsto.</p>':
-    `<div><b>${pl.perRound}</b><span>partidos por jornada</span></div><div><b>${gpp}</b><span>partidos por jugador</span></div><div><b>${pl.fit}</b><span>jornadas máximas hasta las 00:00</span></div>
+    `<div><b>${pl.perRound}</b><span>partidos por jornada</span></div><div><b>${gpp}</b><span>partidos por jugador</span></div><div><b>${pl.fit}</b><span>jornadas máximas hasta las ${esc(c.end)}</span></div>
      <div class="sched">${[['Draft',pl.t[0]],['Traspasos en el FIFA',pl.t[1]],['Fase liga',pl.t[2]],['Fase final',pl.t[3]],['Fin',pl.t[4]]].map(([l,t])=>`<div><b>${hm(t)}</b><span>${l}</span></div>`).join('')}</div>
-     <p class="small ${pl.over?'warn':'mut'}" style="flex-basis:100%;margin:0">${pl.over?'Con estas jornadas os pasáis de las 00:00. Bajad a '+pl.fit+' jornadas o partes más cortas. ':''}Para que todos jueguen los mismos partidos, usad un número de jornadas múltiplo de ${pl.eq}. Partido de ${c.half} min por parte ≈ ${matchMin()} min reales.</p>`;
+     <p class="small ${pl.over?'warn':'mut'}" style="flex-basis:100%;margin:0">${pl.over?'Con estas jornadas os pasáis de las '+esc(c.end)+'. Bajad a '+pl.fit+' jornadas o partes más cortas. ':''}Para que todos jueguen los mismos partidos, usad un número de jornadas múltiplo de ${pl.eq}. Partido de ${c.half} min por parte ≈ ${matchMin()} min reales.</p>`;
 
   const lg=liga(),allDone=lg.length&&lg.every(m=>m.done),fin=finals(),champ=champion(),ns=nextStage();
   $('#bRound').textContent=`Sortear fase liga (${c.rounds} jornadas)`;
@@ -1287,7 +1291,7 @@ function renderRules(c){
   <li>Solo se pausa con el balón parado. Quien abandone un partido lo pierde 3-0.</li>
   <li>El resultado se apunta en la app nada más acabar.</li></ul>
   <h3>6. Horario</h3>
-  <p>Empezamos a las 20:30 con el draft mientras llega la cena, y el último partido tiene que acabar antes de las 00:00. El horario previsto está en la pestaña Torneo.</p>`;
+  <p>Empezamos a las ${esc(c.start)} con el draft mientras llega la cena, y el último partido tiene que acabar antes de las ${esc(c.end)}. El horario previsto está en la pestaña Torneo.</p>`;
   const b=$('#rulesBody');if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h}
 }
 
@@ -1355,6 +1359,7 @@ $('#cGame').addEventListener('change',async e=>{
   if(withClub&&!(await ask(`¿Cambiar a ${GAMES[v].n}? ${withClub} jugador(es) ya tienen club base: lo conservan, pero revisad que exista con el mismo nombre en el nuevo juego. Las plantillas de preferencias se mantienen (los jugadores que no estén en ${GAMES[v].n} dejarán de salir).`))){e.target.value=gkey();return}
   if(await setCfg({game:v}))toast('Juego: '+GAMES[v].n);else e.target.value=gkey();
 });
+['cStart','cEnd'].forEach(i=>$('#'+i).addEventListener('change',e=>{const v=e.target.value;if(!/^\d{2}:\d{2}$/.test(v)){toast('Hora no válida');return}setCfg({[i==='cStart'?'start':'end']:v})}));
 $('#cAuto').addEventListener('change',e=>setCfg({auto:e.target.checked}));
 $('#bFull').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Este navegador no deja ponerla a pantalla completa'))}catch(e){}});
 $('#bManual').addEventListener('click',()=>{
@@ -1474,7 +1479,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261222000347';
+const APPV='20261222002703';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
