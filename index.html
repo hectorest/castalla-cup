@@ -77,7 +77,7 @@ nav a[aria-current]{color:var(--ink);background:var(--card2)}
       </div>
       <div class="stats" id="hStats"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <span id="ctaJoin" class="row"><a href="#inscripcion"><button class="btn">Apuntarme</button></a><a href="#inscripcion" data-act="loginopen2"><button class="ghost">Ya estoy inscrito</button></a></span><span id="ctaSoon" class="tag t-club" style="font-size:18px;padding:10px 18px" hidden>Inscripciones: muy pronto</span><a href="#midraft" id="ctaPrep" hidden><button class="btn">Preparar mi plantilla</button></a>
+        <span id="ctaJoin" class="row"><a href="#inscripcion"><button class="btn">Apuntarme</button></a><a href="#inscripcion" data-act="loginopen2"><button class="ghost">Ya estoy inscrito</button></a></span><span id="ctaSoon" class="tag t-club" style="font-size:18px;padding:10px 18px" hidden>Inscripción pendiente de abrir</span><a href="#midraft" id="ctaPrep" hidden><button class="btn">Preparar mi plantilla</button></a>
         <a href="#reglamento"><button class="ghost">Ver reglamento</button></a>
       </div>
     </div>
@@ -688,8 +688,8 @@ function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio',ok=canSee(v);
   VIEWS.forEach(x=>$('#v-'+x).hidden=!(x===v&&ok));
   $('#v-locked').hidden=ok;$('#lockOrg').hidden=v!=='draft';$('#lockMsg').hidden=v==='draft';
-  {const regC=!canSeeCfg('inscripcion');$('#lockT').textContent=regC?'Muy pronto':'Todavía no';$('#lockP').textContent=regC?'Las inscripciones abren muy pronto. Mientras tanto, echa un vistazo al reglamento.':'Esta sección se abrirá cuando el organizador lo diga. Mientras tanto, apúntate y prepara tu plantilla.'}
-  document.querySelectorAll('#nav a').forEach(a=>{const h=a.getAttribute('href').slice(1);a.toggleAttribute('aria-current',h===v);a.hidden=h==='draft'?!PIN:!canSee(h)});
+  {const regC=!canSeeCfg('inscripcion');$('#lockT').textContent=regC?'Pendiente de abrir':'Todavía no';$('#lockP').textContent=regC?'La inscripción está pendiente de abrir. Cuando el organizador la abra, podrás apuntarte desde aquí. Mientras tanto, echa un vistazo al reglamento.':'Esta sección se abrirá cuando el organizador lo diga. Mientras tanto, apúntate y prepara tu plantilla.'}
+  document.querySelectorAll('#nav a').forEach(a=>{const h=a.getAttribute('href').slice(1);a.toggleAttribute('aria-current',h===v);a.hidden=h==='draft'?!PIN:h==='inscripcion'?false:!canSee(h)});
   document.body.classList.toggle('tvmode',v==='tv'&&ok);
 }
 addEventListener('hashchange',()=>{route();render();scrollTo(0,0)});
@@ -1332,7 +1332,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221132650';
+const APPV='20261221133018';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
