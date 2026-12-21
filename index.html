@@ -147,8 +147,18 @@ form input[type=text]{width:100%}
 .picks{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 </style>
+<section id="v-locked" hidden>
+  <div class="turn" style="margin-top:24px" id="lockMsg"><div class="who">Todavía no</div><p>Esta sección se abrirá cuando el organizador lo diga. Mientras tanto, apúntate y prepara tu plantilla.</p><a href="#inicio"><button class="btn">Volver al inicio</button></a></div>
+  <div class="panel" style="margin-top:24px;max-width:480px" id="lockOrg"><h3>Zona del organizador</h3><p class="mut">Necesitas el PIN de organizador.</p><button class="btn" data-act="pin">Entrar con PIN</button></div>
+</section>
 <section id="v-draft" class="view" hidden>
-  <h2>Organizar el draft</h2>
+  <h2>Organizar</h2>
+  <div class="panel" style="margin-bottom:16px">
+    <h3>Secciones visibles para los jugadores</h3>
+    <p class="mut small">Inicio e Inscripción están siempre abiertas. Tú, con el PIN, lo ves todo.</p>
+    <div class="row" id="showBox"></div>
+  </div>
+  <h3>Draft</h3>
   <p class="mut">Ronda 1: club base. Después, fichajes en serpiente y, al final, las cartas en orden inverso. Pon la <a href="#tv" style="color:var(--gold)">Pantalla TV</a> en la tele y que cada uno abra <a href="#midraft" style="color:var(--gold)">Mi draft</a> en su móvil.</p>
   <div class="panel cfg">
     <div><label for="cTurn">Segundos por turno (0 = sin límite)</label><input type="number" id="cTurn" min="0" max="600"></div>
@@ -216,7 +226,7 @@ details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(-
 </section>
 
 <style>
-body.tvmode .top{display:none}
+body.tvmode .top,body.tvmode footer{display:none}
 body.tvmode main{max-width:none;padding:2vw 3vw}
 .tv{min-height:100vh}
 .tvgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:3vw;align-items:start}
@@ -336,6 +346,7 @@ tr.z1 td:first-child{box-shadow:inset 5px 0 var(--gold)}tr.z2 td:first-child{box
 </section>
 
 </main>
+<footer style="text-align:center;padding:0 16px 40px"><a href="#draft" class="small" style="color:var(--mut)">Acceso organizador</a></footer>
 
 <style>
 #modal,.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}
@@ -362,7 +373,8 @@ const CARDS={
 };
 const CLUBS=['Real Madrid','FC Barcelona','Atlético de Madrid','Athletic Club','Real Sociedad','Villarreal CF','Real Betis','Sevilla FC','Valencia CF','Girona FC','RC Celta','CA Osasuna','RCD Mallorca','Rayo Vallecano','Getafe CF','Deportivo Alavés','RCD Espanyol','Levante UD','Elche CF','Real Oviedo','Manchester City','Liverpool','Arsenal','Chelsea','Manchester United','Tottenham Hotspur','Newcastle United','Aston Villa','FC Bayern München','Borussia Dortmund','Bayer 04 Leverkusen','RB Leipzig','Paris Saint-Germain','Olympique de Marseille','AS Monaco','Inter','AC Milan','Juventus','Napoli','AS Roma','Atalanta','Lazio','SL Benfica','FC Porto','Sporting CP','Ajax','PSV','Feyenoord','Galatasaray','Fenerbahçe','Celtic','Al Nassr','Al Hilal','LA Galaxy'];
 
-const DEF={mode:'parejas',rounds:4,half:4,consoles:1,cards:true,fich:2,turnSec:60,auto:true,paused:false,draftAt:0,draftOrder:[]};
+const DEF={mode:'parejas',rounds:4,half:4,consoles:1,cards:true,fich:2,turnSec:60,auto:true,paused:false,draftAt:0,draftOrder:[],show:{}};
+const GATED=[['midraft','Mi draft',true],['tv','Pantalla TV',false],['torneo','Torneo',false],['clasificacion','Clasificación',false],['reglamento','Reglamento',true]];
 const S={players:{},matches:{},config:{},wish:{},picks:{}};
 const cfg=()=>({...DEF,...(S.config.main||{})});
 /* ---------- almacenamiento: Supabase ---------- */
@@ -574,10 +586,14 @@ function champion(){
 
 /* ---------- render ---------- */
 const VIEWS=['inicio','inscripcion','midraft','tv','draft','torneo','clasificacion','reglamento'];
+function canSeeCfg(v){const g=GATED.find(x=>x[0]===v),sh=cfg().show||{};return v in sh?!!sh[v]:g[2]}
+function canSee(v){if(PIN)return true;if(v==='draft')return false;const g=GATED.find(x=>x[0]===v);if(!g)return true;const sh=cfg().show||{};return v in sh?!!sh[v]:g[2]}
 function route(){
-  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
-  VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
-  document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio',ok=canSee(v);
+  VIEWS.forEach(x=>$('#v-'+x).hidden=!(x===v&&ok));
+  $('#v-locked').hidden=ok;$('#lockOrg').hidden=v!=='draft';$('#lockMsg').hidden=v==='draft';
+  document.querySelectorAll('#nav a').forEach(a=>{const h=a.getAttribute('href').slice(1);a.toggleAttribute('aria-current',h===v);a.hidden=h==='draft'?!PIN:!canSee(h)});
+  document.body.classList.toggle('tvmode',v==='tv'&&ok);
 }
 addEventListener('hashchange',()=>{route();render();scrollTo(0,0)});
 
@@ -589,7 +605,9 @@ function render(){
   $('#champHome').innerHTML=chHtml;$('#champ').innerHTML=chHtml;
 
   // inicio
-  const meOk=me&&S.players[me];$('#ctaJoin').hidden=!!meOk;$('#ctaPrep').hidden=!meOk;
+  route();
+  $('#showBox').innerHTML=GATED.map(([k,l])=>`<label class="check" style="margin:0 16px 0 0"><input type="checkbox" data-act="show" data-k="${k}" ${canSeeCfg(k)?'checked':''}> ${l}</label>`).join('');
+  const meOk=me&&S.players[me];$('#ctaJoin').hidden=!!meOk;$('#ctaPrep').hidden=!meOk||!canSee('midraft');
   $('#hFormat').textContent=c.mode==='parejas'?'Parejas rotativas':'Individual';
   $('#hStats').innerHTML=[[ps.length,'inscritos'],[piz,'pizzas'],[keb,'kebabs'],[man,'mandos']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 
@@ -800,7 +818,6 @@ function saveWish(pid,w){put('wish',pid,w)}
 /* ---------- Pantalla TV ---------- */
 let lastReveal='';
 function renderTV(c,ps){
-  document.body.classList.toggle('tvmode',location.hash==='#tv');
   const st=draftState(c);
   const picks=Object.entries(S.picks).map(([id,x])=>({...x,id})).sort((a,b)=>b.at-a.at);
   if(st.phase==='off'){
@@ -987,7 +1004,7 @@ $('#fJoin').addEventListener('submit',async e=>{
   const nid=uid();
   await put('players',nid,{name,food,nota:$('#fNota').value.trim(),mando:$('#fMando').checked,team:'',card:'',at:Date.now()});
   me=nid;actAs=null;try{localStorage.setItem('castallaMe',nid)}catch(e){}
-  $('#joinMsg').innerHTML=`<b>¡Hecho, ${esc(name)}!</b> Apuntado con ${food}. Ahora prepara tu plantilla de preferencias para el draft.<br><a href="#midraft"><button class="btn" type="button" style="margin-top:10px">Preparar mi plantilla</button></a>`;
+  $('#joinMsg').innerHTML=`<b>¡Hecho, ${esc(name)}!</b> Apuntado con ${food}. ${canSee('midraft')?'Ahora prepara tu plantilla de preferencias para el draft.<br><a href="#midraft"><button class="btn" type="button" style="margin-top:10px">Preparar mi plantilla</button></a>':''}`;
   render();
   e.target.reset();
 });
@@ -1045,6 +1062,8 @@ document.addEventListener('click',async e=>{
   if(act==='actas'){if(!(await getPin()))return;actAs=pid;wasMyTurn=false;location.hash='#midraft';render()}
   if(act==='actoff'){actAs=null;location.hash='#draft';render()}
   if(act==='tab'){tab=b.dataset.t;render()}
+  if(act==='pin'){await getPin()}
+  if(act==='show'){const k=b.dataset.k,on=b.checked;if(!(await setCfg({show:{...(cfg().show||{}),[k]:on}})))render();else toast((GATED.find(x=>x[0]===k)||[])[1]+(on?' abierta':' oculta')+' para los jugadores')}
   if(act==='wish'||act==='unwish'){
     const id=acting();if(!id)return;const w=wishOf(id),v=b.dataset.id;
     if(tab==='club')saveWish(id,{...w,clubs:act==='wish'?[...new Set([...w.clubs,v])]:w.clubs.filter(x=>x!==v)});
