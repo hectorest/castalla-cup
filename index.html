@@ -72,7 +72,7 @@ nav a[aria-current]{color:var(--ink);background:var(--card2)}
       <div class="facts">
         <div class="fact"><span>Hora</span><b>20:30</b></div>
         <div class="fact"><span>Lugar</span><b>Cochera de Héctor</b></div>
-        <div class="fact"><span>Cena</span><b>Pizza o kebab</b></div>
+        <div class="fact"><span>Cena</span><b>Pizza (Mercadona) o kebab</b></div>
         <div class="fact"><span>Formato</span><b id="hFormat">—</b></div>
       </div>
       <div class="stats" id="hStats"></div>
@@ -116,13 +116,13 @@ form input[type=text]{width:100%}
       <h3>Apúntate</h3>
       <label for="fName">Nombre o mote</label>
       <input type="text" id="fName" name="nombre" maxlength="24" autocomplete="off" required>
-      <label>¿Qué quieres cenar?</label>
+      <label>¿Qué quieres cenar? <span class="mut small">(las pizzas son del Mercadona)</span></label>
       <div class="opts">
         <label class="opt"><input type="radio" name="food" id="fPizza" value="pizza" checked><span>Pizza</span></label>
         <label class="opt"><input type="radio" name="food" id="fKebab" value="kebab"><span>Kebab</span></label>
       </div>
       <label for="fNota">Nota para la cena (opcional)</label>
-      <input type="text" id="fNota" name="nota" maxlength="40" placeholder="Tipo de pizza, sin cebolla, salsa picante…" autocomplete="off">
+      <input type="text" id="fNota" name="nota" maxlength="40" placeholder="Tipo de pizza del Mercadona, sin cebolla, salsa picante…" autocomplete="off">
       <label for="fPin">Inventa un PIN de 4 cifras</label>
       <input type="password" id="fPin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required placeholder="••••" style="width:9em">
       <p class="small mut" style="margin:4px 0 0"><b style="color:var(--gold)">Invéntatelo y acuérdate de él.</b> Te lo pediremos para entrar desde otro móvil o navegador. No se lo digas a nadie.</p>
@@ -689,7 +689,7 @@ function render(){
    if(!mp&&ps0.length)$('#loginBox').innerHTML=loginOpen?`<h3>Entrar con tu PIN</h3><p class="small mut">Pulsa tu nombre y escribe el PIN que te inventaste al inscribirte.</p><div class="who-pick">${ps0.map(p=>`<button data-act="iam" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div><button class="ghost sm" style="margin-top:10px" data-act="loginopen">Cancelar</button>`:`<div class="row" style="justify-content:space-between"><div><b>¿Ya te inscribiste desde otro móvil?</b><div class="small mut">Entra con tu nombre y tu PIN.</div></div><button class="btn" data-act="loginopen">Entrar</button></div>`;
    $('#fJoin').hidden=(!!mp&&!joinOther)||(!mp&&loginOpen);$('#joinDone').hidden=!mp||joinOther;
    if(mp)$('#joinDone').innerHTML=`<h3>Ya estás inscrito</h3><p>Como <b>${esc(mp.name)}</b>.</p>
-     <div class=\"field\"><div class=\"flabel\">¿Qué vas a cenar?</div><div class=\"seg\" role=\"group\" aria-label=\"Cena\"><button data-act=\"setfood\" data-v=\"pizza\" aria-pressed=\"${mp.food!=='kebab'}\">Pizza</button><button data-act=\"setfood\" data-v=\"kebab\" aria-pressed=\"${mp.food==='kebab'}\">Kebab</button></div></div>
+     <div class=\"field\"><div class=\"flabel\">¿Qué vas a cenar? <span class=\"mut small\">(las pizzas son del Mercadona)</span></div><div class=\"seg\" role=\"group\" aria-label=\"Cena\"><button data-act=\"setfood\" data-v=\"pizza\" aria-pressed=\"${mp.food!=='kebab'}\">Pizza</button><button data-act=\"setfood\" data-v=\"kebab\" aria-pressed=\"${mp.food==='kebab'}\">Kebab</button></div></div>
      <div class=\"field\"><div class=\"flabel\">¿Cuántos mandos traes?</div><div class=\"pads\"><button class=\"ghost\" data-act=\"pad\" data-d=\"-1\" data-p=\"${esc(me)}\" aria-label=\"Un mando menos\">−</button><b class=\"padn\">${pads(mp)}</b><button class=\"ghost\" data-act=\"pad\" data-d=\"1\" data-p=\"${esc(me)}\" aria-label=\"Un mando más\">+</button></div></div>
      <p class=\"small mut\">Los cambios se guardan al momento.</p><div class="row">${canSee('midraft')?'<a href="#midraft"><button class="btn">'+(mp.team?'Ir a mi plantilla':'Elegir club y preparar plantilla')+'</button></a>':''}<button class="ghost sm" data-act="iamnot">No soy ${esc(mp.name)}</button>${PIN?'<button class="ghost sm" data-act="joinother">Inscribir a otra persona</button>':''}</div>`}
   $('#showBox').innerHTML=GATED.map(([k,l])=>`<label class="check" style="margin:0 16px 0 0"><input type="checkbox" data-act="show" data-k="${k}" ${canSeeCfg(k)?'checked':''}> ${l}</label>`).join('');
