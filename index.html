@@ -453,7 +453,7 @@ async function getPin(){
   if(error||!data){toast('PIN incorrecto');return null}
   PIN=p;try{localStorage.setItem('castallaPin',p)}catch(e){}render();return p;
 }
-function logoutMe(){me=null;myPin=null;try{localStorage.removeItem('castallaMe');localStorage.removeItem('castallaMyPin')}catch(e){}render()}
+function logoutMe(){me=null;myPin=null;joinOther=false;loginOpen=false;curSlot=null;clubEdit=false;$('#joinMsg').innerHTML='';$('#fJoin').reset();try{localStorage.removeItem('castallaMe');localStorage.removeItem('castallaMyPin')}catch(e){}render()}
 async function loginAs(pid){
   const nmx=(S.players[pid]||{}).name||'';
   const {data:has}=await sb.rpc('player_has_pin',{p_id:pid});
@@ -1134,7 +1134,7 @@ $('#fJoin').addEventListener('submit',async e=>{
   const {error}=await sb.rpc('player_join',{p_id:nid,p_pin:pin,p_data:data});
   if(error){$('#joinMsg').textContent='No se ha podido completar la inscripción. Inténtalo de nuevo.';console.warn(error);return}
   S.players={...S.players,[nid]:data};if(joinOther){joinOther=false;toast(name+' inscrito. Su PIN es el que has puesto.');e.target.reset();render();return}setMe(nid,pin);
-  $('#joinMsg').innerHTML=`<b>¡Hecho, ${esc(name)}!</b> Apuntado con ${food}. ${canSee('midraft')?'Ahora elige tu club base y prepara tu plantilla de preferencias para el draft.<br><a href="#midraft"><button class="btn" type="button" style="margin-top:10px">Elegir club y preparar plantilla</button></a>':''}`;
+  $('#joinMsg').innerHTML='';toast('¡Hecho, '+name+'! Ya estás inscrito.');
   render();
   e.target.reset();
 });
