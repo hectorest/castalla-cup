@@ -102,6 +102,7 @@ form input[type=text]{width:100%}
 .plist{list-style:none;margin:0;padding:0}
 .plist li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .plist .nm{font-weight:700;flex:1 1 140px}
+.pads{display:inline-flex;align-items:center;gap:2px}.pads button{min-width:36px;padding:0}
 .note{background:var(--deep);border-left:4px solid var(--gold);padding:10px 14px;border-radius:8px;margin-top:14px;font-size:15px}
 @media(max-width:800px){.two{grid-template-columns:1fr}}
 </style>
@@ -119,7 +120,11 @@ form input[type=text]{width:100%}
       </div>
       <label for="fNota">Nota para la cena (opcional)</label>
       <input type="text" id="fNota" name="nota" maxlength="40" placeholder="Sin cebolla, salsa picante…" autocomplete="off">
-      <label class="check"><input type="checkbox" id="fMando"> Traigo mando (en casa ya hay 2)</label>
+      <label for="fPin">Tu PIN (4 cifras)</label>
+      <input type="password" id="fPin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required placeholder="••••" style="width:9em">
+      <p class="small mut" style="margin:4px 0 0">Lo necesitarás para entrar desde otro móvil. No se lo digas a nadie.</p>
+      <label for="fMando">¿Cuántos mandos traes? <span class="mut small">(en casa ya hay 2)</span></label>
+      <select id="fMando" style="width:9em"><option value="0">Ninguno</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
       <div style="margin-top:16px"><button class="btn" type="submit">Inscribirme</button></div>
       <div class="mut small" id="joinMsg" style="margin-top:12px"></div>
     </form>
@@ -358,7 +363,7 @@ tr.z1 td:first-child{box-shadow:inset 5px 0 var(--gold)}tr.z2 td:first-child{box
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--deep);padding:10px 18px;border-radius:10px;font-weight:700;z-index:60;max-width:90vw}
 </style>
 <div id="modal" hidden><div class="panel"><p></p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="ghost" data-n>Cancelar</button><button class="btn-red" data-y>Sí, seguir</button></div></div></div>
-<div id="pinModal" class="modal" hidden><div class="panel"><h3>PIN de organizador</h3><p class="mut small">Esta acción es solo para el organizador.</p><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN de organizador" style="width:100%"><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="ghost" data-n>Cancelar</button><button class="btn" data-y>Entrar</button></div></div></div>
+<div id="pinModal" class="modal" hidden><div class="panel"><h3 id="pinT">PIN de organizador</h3><p class="mut small" id="pinM">Esta acción es solo para el organizador.</p><input id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN" style="width:100%"><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="ghost" data-n>Cancelar</button><button class="btn" data-y>Entrar</button></div></div></div>
 <div id="toast" hidden></div>
 
 <script src="vendor/supabase.js"></script>
@@ -392,8 +397,8 @@ const SB_URL='https://sxidqtavrzalnalughzh.supabase.co',SB_KEY='sb_publishable_J
 const COLS=['players','matches','config','wish','picks'];
 let sb=null;
 try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}})}catch(e){console.warn(e)}
-let PIN=null;try{PIN=localStorage.getItem('castallaPin')}catch(e){}
-function askPin(){return new Promise(r=>{const o=$('#pinModal'),i=$('#pinIn');i.value='';o.hidden=false;setTimeout(()=>i.focus(),50);
+let PIN=null,myPin=null;try{PIN=localStorage.getItem('castallaPin');myPin=localStorage.getItem('castallaMyPin')}catch(e){}
+function askPin(t='PIN de organizador',m='Esta acción es solo para el organizador.',ok='Entrar'){return new Promise(r=>{const o=$('#pinModal'),i=$('#pinIn');$('#pinT').textContent=t;$('#pinM').textContent=m;o.querySelector('[data-y]').textContent=ok;i.value='';o.hidden=false;setTimeout(()=>i.focus(),50);
   const done=v=>{o.hidden=true;r(v)};o.querySelector('[data-y]').onclick=()=>done(i.value.trim()||null);o.querySelector('[data-n]').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')done(i.value.trim()||null)}})}
 async function getPin(){
   if(PIN)return PIN;if(!sb)return null;
@@ -402,17 +407,33 @@ async function getPin(){
   if(error||!data){toast('PIN incorrecto');return null}
   PIN=p;try{localStorage.setItem('castallaPin',p)}catch(e){}render();return p;
 }
+function logoutMe(){me=null;myPin=null;try{localStorage.removeItem('castallaMe');localStorage.removeItem('castallaMyPin')}catch(e){}render()}
+async function loginAs(pid){
+  const nmx=(S.players[pid]||{}).name||'';
+  const {data:has}=await sb.rpc('player_has_pin',{p_id:pid});
+  if(!has){const n=await askPin('Crea tu PIN, '+nmx,'Elige 4 cifras y recuérdalas: te las pedirá al entrar desde otro móvil.','Guardar');if(!n)return;if(!/^\d{4}$/.test(n)){toast('El PIN tiene que ser de 4 cifras');return}
+    const {error}=await sb.rpc('player_claim',{p_id:pid,p_new:n});if(error){toast('No se ha podido guardar el PIN');return}setMe(pid,n);toast('PIN guardado');return}
+  const n=await askPin('Hola, '+nmx,'Escribe tu PIN de jugador.','Entrar');if(!n)return;
+  const {data:ok}=await sb.rpc('player_check',{p_id:pid,p_pin:n});
+  if(!ok){toast('PIN incorrecto. Si lo has olvidado, pídele uno nuevo al organizador.');return}
+  setMe(pid,n);
+}
+function setMe(pid,n){me=pid;myPin=n;actAs=null;try{localStorage.setItem('castallaMe',pid);localStorage.setItem('castallaMyPin',n)}catch(e){}render()}
 function forgetPin(){PIN=null;try{localStorage.removeItem('castallaPin')}catch(e){}render()}
-function failWrite(e){console.warn(e);if(/PIN/.test(e&&e.message||'')){forgetPin();toast('PIN incorrecto')}else toast('No se ha podido guardar. Revisa la conexión.');load()}
+function failWrite(e){console.warn(e);const m=e&&e.message||'';if(/PIN de jugador/.test(m)){logoutMe();toast('Tu PIN no es válido: vuelve a entrar')}else if(/PIN/.test(m)){forgetPin();toast('PIN incorrecto')}else if(/modificar/.test(m)){toast('Solo puedes cambiar tus propios datos')}else toast('No se ha podido guardar. Revisa la conexión.');load()}
 const isAdminPut=(col,id)=>col==='config'||(col==='matches'&&!S.matches[id]);
 async function put(col,id,data){
   if(!sb){toast('Sin conexión con la base de datos');return false}
-  let pin=null;if(isAdminPut(col,id)){pin=await getPin();if(!pin)return false}
+  const personal=col==='players'||col==='wish'||col==='picks';
+  const owner=col==='picks'?data.pid:id;
+  let pin=null,usePlayer=false;
+  if(isAdminPut(col,id)||(personal&&PIN)){pin=await getPin();if(!pin)return false}
+  else if(personal){if(owner!==me||!myPin){toast('Solo puedes cambiar tus propios datos');return false}usePlayer=true}
   const now=new Date().toISOString();
   S[col]={...S[col],[id]:data};render();
   const r=pin?await sb.rpc('admin_put',{p_pin:pin,p_col:col,p_id:id,p_data:data})
-    :col==='matches'?await sb.from('docs').update({data,updated_at:now}).eq('col',col).eq('id',id)
-    :await sb.from('docs').upsert({col,id,data,updated_at:now});
+    :usePlayer?await sb.rpc('player_put',{p_id:me,p_pin:myPin,p_col:col,p_doc:id,p_data:data})
+    :await sb.from('docs').update({data,updated_at:now}).eq('col',col).eq('id',id);
   if(r.error){failWrite(r.error);return false}
   return true;
 }
@@ -448,6 +469,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 function ask(msg){return new Promise(r=>{const o=$('#modal');o.querySelector('p').textContent=msg;o.hidden=false;o.querySelector('[data-y]').onclick=()=>{o.hidden=true;r(true)};o.querySelector('[data-n]').onclick=()=>{o.hidden=true;r(false)}})}
 const players=()=>Object.entries(S.players).map(([id,p])=>({...p,id})).sort((a,b)=>(a.at||0)-(b.at||0));
 const P=id=>S.players[id]||{name:'?'};
+const pads=p=>p.mando===true?1:Math.max(0,Math.min(9,+p.mando||0));
 const nm=id=>esc(P(id).name);
 const matches=()=>Object.entries(S.matches).map(([id,m])=>({...m,id}));
 const liga=()=>matches().filter(m=>m.phase==='liga');
@@ -609,7 +631,7 @@ addEventListener('hashchange',()=>{route();render();scrollTo(0,0)});
 
 function render(){
   const c=cfg(),ps=players();
-  const piz=ps.filter(p=>p.food==='pizza').length,keb=ps.length-piz,casa=cfg().homePads??2,man=ps.filter(p=>p.mando).length+casa;
+  const piz=ps.filter(p=>p.food==='pizza').length,keb=ps.length-piz,casa=cfg().homePads??2,man=ps.reduce((n,p)=>n+pads(p),0)+casa;
   const ch=champion();
   const chHtml=ch?`<div class="champ">Campeón de la Castalla Cup: ${nm(ch)}</div>`:'';
   $('#champHome').innerHTML=chHtml;$('#champ').innerHTML=chHtml;
@@ -625,9 +647,9 @@ function render(){
   $('#pCount').textContent='('+ps.length+')';
   $('#tally').innerHTML=`<span class="tag t-pizza">Pizza · ${piz}</span><span class="tag t-kebab">Kebab · ${keb}</span><span class="tag t-club">Mandos · ${man} (${casa} de casa)</span>`;
   $('#plist').innerHTML=ps.length?ps.map(p=>`<li><span class="nm">${esc(p.name)}${p.id===me?' <span class="tag t-kebab">Tú</span>':''}${p.nota?` <span class="mut small">· ${esc(p.nota)}</span>`:''}</span>
-    <button class="sm tag ${p.food==='pizza'?'t-pizza':'t-kebab'}" data-act="food" data-p="${esc(p.id)}" title="Cambiar comida">${p.food==='pizza'?'Pizza':'Kebab'}</button>
-    ${p.mando?'<span class="tag t-club">Mando</span>':''}${p.team?`<span class="tag t-club">${esc(p.team)}</span>`:''}
-    <button class="ghost sm" data-act="delp" data-p="${esc(p.id)}" aria-label="Borrar a ${esc(p.name)}">Borrar</button></li>`).join(''):'<li class="mut">Todavía no hay nadie. ¡Sé el primero!</li>';
+    ${p.id===me||PIN?`<button class="sm tag ${p.food==='pizza'?'t-pizza':'t-kebab'}" data-act="food" data-p="${esc(p.id)}" title="Cambiar comida">${p.food==='pizza'?'Pizza':'Kebab'}</button>`:`<span class="tag ${p.food==='pizza'?'t-pizza':'t-kebab'}">${p.food==='pizza'?'Pizza':'Kebab'}</span>`}
+    ${p.id===me||PIN?`<span class="pads"><button class="sm ghost" data-act="pad" data-d="-1" data-p="${esc(p.id)}" aria-label="Un mando menos">−</button><span class="tag t-club">${pads(p)} mando${pads(p)===1?'':'s'}</span><button class="sm ghost" data-act="pad" data-d="1" data-p="${esc(p.id)}" aria-label="Un mando más">+</button></span>`:pads(p)?`<span class="tag t-club">${pads(p)} mando${pads(p)===1?'':'s'}</span>`:''}${p.team?`<span class="tag t-club">${esc(p.team)}</span>`:''}
+    ${PIN?`<button class="ghost sm" data-act="newpin" data-p="${esc(p.id)}">Nuevo PIN</button><button class="ghost sm" data-act="delp" data-p="${esc(p.id)}" aria-label="Borrar a ${esc(p.name)}">Borrar</button>`:''}</li>`).join(''):'<li class="mut">Todavía no hay nadie. ¡Sé el primero!</li>';
   const simP=Math.min(Math.floor(man/4),c.consoles),simI=Math.min(Math.floor(man/2),c.consoles);
   $('#recom').innerHTML=`Con <b>${man}</b> mandos y <b>${c.consoles}</b> consola(s): <b>${simP}</b> partido(s) a la vez por parejas o <b>${simI}</b> en individual. `+
     (ps.length>=4&&simP>=1?'<b>Recomendado: parejas rotativas</b>: con una sola consola juegan 4 a la vez y el torneo cunde el doble.':ps.length>=2?'<b>Con menos de 4 mandos, toca individual.</b>':'');
@@ -771,13 +793,13 @@ const wishCount=pid=>{const w=wishOf(pid);return w.clubs.length+w.pl.length+w.ma
 
 /* ---------- Mi draft (móvil) ---------- */
 let me=null,actAs=null,tab='club',wasMyTurn=false;
-try{me=localStorage.getItem('castallaMe')}catch(e){}
+try{me=localStorage.getItem('castallaMe');if(!myPin)me=null}catch(e){}
 const acting=()=>actAs||me;
 function renderMi(c,ps){
   const box=$('#meBox'),main=$('#miMain'),pid=acting();
   if(!pid||!S.players[pid]){
     main.hidden=true;
-    box.innerHTML=ps.length?`<div class="panel"><h3>¿Quién eres?</h3><p class="mut small">Elige tu nombre. Este móvil lo recordará.</p><div class="who-pick">${ps.map(p=>`<button data-act="iam" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div><p class="small mut" style="margin-top:12px">¿No sales? <a href="#inscripcion" style="color:var(--gold)">Apúntate primero</a>.</p></div>`:'<p class="mut">Todavía no hay nadie inscrito. <a href="#inscripcion" style="color:var(--gold)">Apúntate</a>.</p>';
+    box.innerHTML=ps.length?`<div class="panel"><h3>¿Quién eres?</h3><p class="mut small">Pulsa tu nombre y escribe tu PIN. Este móvil lo recordará.</p><div class="who-pick">${ps.map(p=>`<button data-act="iam" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div><p class="small mut" style="margin-top:12px">¿No sales? <a href="#inscripcion" style="color:var(--gold)">Apúntate primero</a>.</p></div>`:'<p class="mut">Todavía no hay nadie inscrito. <a href="#inscripcion" style="color:var(--gold)">Apúntate</a>.</p>';
     return;
   }
   main.hidden=false;
@@ -1028,9 +1050,12 @@ $('#fJoin').addEventListener('submit',async e=>{
   const name=$('#fName').value.trim();if(!name)return;
   if(players().some(p=>p.name.toLowerCase()===name.toLowerCase())){$('#joinMsg').textContent='Ya hay alguien con ese nombre.';return}
   const food=$('#fKebab').checked?'kebab':'pizza';
-  const nid=uid();
-  await put('players',nid,{name,food,nota:$('#fNota').value.trim(),mando:$('#fMando').checked,team:'',card:'',at:Date.now()});
-  me=nid;actAs=null;try{localStorage.setItem('castallaMe',nid)}catch(e){}
+  const pin=$('#fPin').value.trim();
+  if(!/^\d{4}$/.test(pin)){$('#joinMsg').textContent='El PIN tiene que tener 4 cifras.';return}
+  const nid=uid(),data={name,food,nota:$('#fNota').value.trim(),mando:+$('#fMando').value,team:'',card:'',at:Date.now()};
+  const {error}=await sb.rpc('player_join',{p_id:nid,p_pin:pin,p_data:data});
+  if(error){$('#joinMsg').textContent='No se ha podido completar la inscripción. Inténtalo de nuevo.';console.warn(error);return}
+  S.players={...S.players,[nid]:data};setMe(nid,pin);
   $('#joinMsg').innerHTML=`<b>¡Hecho, ${esc(name)}!</b> Apuntado con ${food}. ${canSee('midraft')?'Ahora prepara tu plantilla de preferencias para el draft.<br><a href="#midraft"><button class="btn" type="button" style="margin-top:10px">Preparar mi plantilla</button></a>':''}`;
   render();
   e.target.reset();
@@ -1072,6 +1097,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
   const act=b.dataset.act,pid=b.dataset.p,mid=b.dataset.m;
   if(act==='food'){const p=S.players[pid];put('players',pid,{...p,food:p.food==='pizza'?'kebab':'pizza'})}
+  if(act==='pad'){const p=S.players[pid],n=Math.max(0,Math.min(4,pads(p)+ +b.dataset.d));if(n!==pads(p))put('players',pid,{...p,mando:n})}
   if(act==='delp'){if(await ask('¿Borrar a '+P(pid).name+' de la lista?')){del('players',pid)}}
   if(act==='unpick'){
     if(!(await getPin()))return;
@@ -1084,8 +1110,9 @@ document.addEventListener('click',async e=>{
     if(lp)del('picks',lp[0]);
   }
   if(act==='pickcard'){const id=acting();if(id&&await doPick(id,'card',b.dataset.c))toast('Carta elegida')}
-  if(act==='iam'){me=pid;actAs=null;try{localStorage.setItem('castallaMe',pid)}catch(e){}render()}
-  if(act==='iamnot'){me=null;try{localStorage.removeItem('castallaMe')}catch(e){}render()}
+  if(act==='iam'){await loginAs(pid)}
+  if(act==='newpin'){const pn=await getPin();if(!pn)return;const n=await askPin('Nuevo PIN para '+P(pid).name,'4 cifras. Díselo al jugador.','Guardar');if(!n)return;if(!/^\d{4}$/.test(n)){toast('Tienen que ser 4 cifras');return}const {error}=await sb.rpc('admin_set_player_pin',{p_pin:pn,p_id:pid,p_new:n});toast(error?'No se ha podido cambiar':'PIN cambiado')}
+  if(act==='iamnot'){logoutMe()}
   if(act==='actas'){if(!(await getPin()))return;actAs=pid;wasMyTurn=false;location.hash='#midraft';render()}
   if(act==='actoff'){actAs=null;location.hash='#draft';render()}
   if(act==='tab'){tab=b.dataset.t;render()}
@@ -1135,6 +1162,6 @@ document.addEventListener('change',e=>{
 route();render();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#fJoin input').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+
 </body>
 </html>
