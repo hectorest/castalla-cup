@@ -253,6 +253,8 @@ form input[type=text]{width:100%}
 .rank li .acts button{min-width:36px;padding:0 6px}
 .rank li{grid-template-columns:30px 44px minmax(0,1fr) auto;position:relative;background:var(--card);transition:transform .15s}
 .rank li.dragging{transition:none;z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.5);background:var(--card2)}
+.pl .star{position:absolute;top:-8px;left:calc(50% - 34px);color:var(--gold);font-size:22px;text-shadow:0 0 4px #000,0 1px 2px #000;line-height:1}
+.starbtn{font-size:22px;color:var(--mut)}.starbtn.on{color:var(--gold);border-color:var(--gold)}
 .drag{touch-action:none;cursor:grab;font-size:24px;color:var(--mut);display:grid;place-items:center;min-height:44px;user-select:none}
 .rank li.dragging .drag{cursor:grabbing;color:var(--gold)}
 .pl.wish i{background:rgba(255,201,60,.18);border:2px solid var(--gold);color:#fff;box-shadow:none}.pl.wish span{opacity:.85;font-weight:600}
@@ -477,6 +479,8 @@ function poolItems(pid){return poolIds(wishOf(pid)).map(id=>itemFromId(id,pid)).
 const fitsW=(w,x,pos)=>fits(x,pos)||((w.extra||{})[x.id]||[]).includes(pos);
 const fitsP=(pid,x,pos)=>fitsW(wishOf(pid),x,pos);
 const POSALL=['GK','LB','LWB','CB','RB','RWB','CDM','CM','CAM','LM','RM','LW','RW','ST','SUP'];
+const isStar=(pid,id)=>(wishOf(pid).star||[]).includes(id);
+const starB=(pid,x)=>x&&isStar(pid,x.id)?'<b class="star">★</b>':'';
 const keyOf=x=>x.id.startsWith('m:')?'n:'+norm(x.n):x.id;
 function posOrder(w,pos,pid){
   const pool=poolIds(w),excl=new Set(((w.excl||{})[pos])||[]),ok=i=>{if(!pool.includes(i)||excl.has(i))return false;if(pos==='SUP')return true;const x=itemFromId(i,pid);return x&&fitsW(w,x,pos)};
@@ -1042,13 +1046,13 @@ function pitchHtml(pid){
   const cell=e=>{const f=F[e.id],sel=curSlot===e.id?' sel':'';
     if(f)return `<button class="pl${sel}" data-act="slot" data-s="${e.id}" aria-label="${PNAME[e.pos]}: ${esc(f.n)}"><i>${f.o||'–'}</i><span>${esc(shortN(f.n))}</span><em>${PES[e.pos]}</em></button>`;
     const x=plan[e.id],more=cnt[e.id]||0;
-    return x?`<button class="pl wish${sel}" data-act="slot" data-s="${e.id}" aria-label="${PNAME[e.pos]}"><i>${x.o||'–'}</i>${more?`<b class="more">+${more}</b>`:''}<span>${esc(shortN(x.n))}</span><em>${PES[e.pos]}</em></button>`
+    return x?`<button class="pl wish${sel}" data-act="slot" data-s="${e.id}" aria-label="${PNAME[e.pos]}"><i>${x.o||'–'}</i>${starB(pid,x)}${more?`<b class="more">+${more}</b>`:''}<span>${esc(shortN(x.n))}</span><em>${PES[e.pos]}</em></button>`
       :`<button class="pl empty${sel}" data-act="slot" data-s="${e.id}" aria-label="${PNAME[e.pos]}"><i>${PES[e.pos]}</i>${more?`<b class="more">+${more}</b>`:''}<span>&nbsp;</span></button>`};
   const bempty=S2.bench.filter(e=>!F[e.id]);let bk=0;
   const bcell=e=>{const f=F[e.id],sel=curSlot==='SUP'?' sel':'';
     if(f)return `<button class="pl${sel}" data-act="slot" data-s="SUP" aria-label="Suplente: ${esc(f.n)}"><i>${f.o||'–'}</i><span>${esc(shortN(f.n))}</span><em>SUP</em></button>`;
     const c=bench[bk++],last=e===bempty[bempty.length-1],rest=bench.length-bempty.length;
-    return c?`<button class="pl wish${sel}" data-act="slot" data-s="SUP" aria-label="Suplente"><i>${c.o||'–'}</i>${last&&rest>0?`<b class="more">+${rest}</b>`:''}<span>${esc(shortN(c.n))}</span><em>${esc(PES[c.pos]||'SUP')}</em></button>`:`<button class="pl empty${sel}" data-act="slot" data-s="SUP" aria-label="Suplente"><i>SUP</i><span>&nbsp;</span></button>`};
+    return c?`<button class="pl wish${sel}" data-act="slot" data-s="SUP" aria-label="Suplente"><i>${c.o||'–'}</i>${starB(pid,c)}${last&&rest>0?`<b class="more">+${rest}</b>`:''}<span>${esc(shortN(c.n))}</span><em>${esc(PES[c.pos]||'SUP')}</em></button>`:`<button class="pl empty${sel}" data-act="slot" data-s="SUP" aria-label="Suplente"><i>SUP</i><span>&nbsp;</span></button>`};
   return `<div class="pitch"><div class="pform">${formOf(pid)}</div>${S2.rows.map(r=>`<div class="prow">${r.map(cell).join('')}</div>`).reverse().join('')}</div><div class="benchrow"><span>Banquillo</span>${S2.bench.map(bcell).join('')}</div>`;
 }
 function renderSlotEd(pid){
@@ -1061,8 +1065,8 @@ function renderSlotEd(pid){
   $('#seT').textContent=isB?'Banquillo · 3 suplentes':PES[pos]+' · '+PNAME[pos];
   $('#seHelp').textContent=f?(isB?'Banquillo completo: '+f.n+'.':'Ya has fichado a '+f.n+' para este puesto.'):isB?'Tu lista completa, con su propio orden para el banquillo: salen los primeros libres que no estén ya en el once. Al final del draft puedes fichar a cualquiera, también a los que tenías de titulares. ✕ aquí lo quita de toda tu lista'+(benchDone.length?' (ya tienes '+benchDone.length+' de 3)':'')+'.':'Todos los de tu lista que juegan de '+PES[pos]+'. Este orden es solo para '+PES[pos]+': en otras posiciones puedes tenerlos en otro orden. ✕ lo quita solo de '+PES[pos]+'. La primera opción libre es la que sale en el campo'+(cfg().auto?' y la que se ficha si se te acaba el tiempo.':'.');
   const L=slotCands(pid,curSlot,T);
-  if(!dragging)$('#seList').innerHTML=L.length?L.map(({x,s:s2},i)=>`<li class="${s2.ok||s2.mine?'':'taken'}" data-i="${i}"><span class="drag" data-drag="${i}" title="Arrastra para ordenar">⠿</span><div class="ova">${x.o||'–'}</div><div><div class="t">${i+1}. ${esc(x.n)}</div><div class="s">${esc((x.ps||[x.pos]).join(', '))} · ${esc(x.club||'')} · <span class="${s2.ok||s2.mine?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
-    <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="ghost sm" data-act="mv" data-d="-1" data-i="${i}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><button class="ghost sm" data-act="mv" data-d="1" data-i="${i}" aria-label="Bajar" ${i===L.length-1?'disabled':''}>▼</button><button class="ghost sm" data-act="unwish" data-id="${esc(x.id)}" aria-label="Quitar">✕</button></div></li>`).join(''):(isB?'<li class="mut small" style="display:block">Aún no tienes suplentes en tu lista. Busca abajo y añade varios, por orden de preferencia.</li>':'<li class="mut small" style="display:block">Aún no tienes a nadie para este puesto. Busca abajo y añade varios, por orden de preferencia.</li>');
+  if(!dragging)$('#seList').innerHTML=L.length?L.map(({x,s:s2},i)=>`<li class="${s2.ok||s2.mine?'':'taken'}" data-i="${i}"><span class="drag" data-drag="${i}" title="Arrastra para ordenar">⠿</span><div class="ova">${x.o||'–'}</div><div><div class="t">${i+1}. ${esc(x.n)}${isStar(pid,x.id)?' <span style="color:var(--gold)">★</span>':''}</div><div class="s">${esc((x.ps||[x.pos]).join(', '))} · ${esc(x.club||'')} · <span class="${s2.ok||s2.mine?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
+    <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="ghost sm starbtn${isStar(pid,x.id)?' on':''}" data-act="star" data-id="${esc(x.id)}" aria-pressed="${isStar(pid,x.id)}" aria-label="Marcar con estrella">${isStar(pid,x.id)?'★':'☆'}</button><button class="ghost sm" data-act="mv" data-d="-1" data-i="${i}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><button class="ghost sm" data-act="mv" data-d="1" data-i="${i}" aria-label="Bajar" ${i===L.length-1?'disabled':''}>▼</button><button class="ghost sm" data-act="unwish" data-id="${esc(x.id)}" aria-label="Quitar">✕</button></div></li>`).join(''):(isB?'<li class="mut small" style="display:block">Aún no tienes suplentes en tu lista. Busca abajo y añade varios, por orden de preferencia.</li>':'<li class="mut small" style="display:block">Aún no tienes a nadie para este puesto. Busca abajo y añade varios, por orden de preferencia.</li>');
   $('#qAll').parentElement.hidden=pos==='SUP';$('#qGrp').hidden=pos!=='SUP';
   renderResults();
 }
@@ -1411,13 +1415,14 @@ document.addEventListener('click',async e=>{
       POSALL.forEach(pos=>{const cur=order[pos]||[];if(cur.includes(v))return;if(pos==='SUP'||(x0&&fitsW(w2,x0,pos)))order[pos]=[...cur,v]});
       saveWish(id,{...w2,order,slots:{},pl:[]});toast((x0?x0.n:'Jugador')+' añadido');
     }else if(pos0==='SUP'){
-      const np=pool.filter(i=>i!==v);POSALL.forEach(pos=>{if(order[pos])order[pos]=order[pos].filter(i=>i!==v);if(excl[pos])excl[pos]=excl[pos].filter(i=>i!==v)});delete ex[v];
+      const np=pool.filter(i=>i!==v);w.star=(w.star||[]).filter(i=>i!==v);POSALL.forEach(pos=>{if(order[pos])order[pos]=order[pos].filter(i=>i!==v);if(excl[pos])excl[pos]=excl[pos].filter(i=>i!==v)});delete ex[v];
       const nw={...w,pool:np,order,excl,extra:ex,slots:{},pl:[]};if(v.startsWith('m:'))nw.man=w.man.filter(x=>x.id!==v);saveWish(id,nw);toast((x0?x0.n:'Jugador')+' quitado de tu lista');
     }else{
       excl[pos0]=[...new Set([...(excl[pos0]||[]),v])];if(order[pos0])order[pos0]=order[pos0].filter(i=>i!==v);if(ex[v]){ex[v]=ex[v].filter(p=>p!==pos0);if(!ex[v].length)delete ex[v]}
       saveWish(id,{...w,order,excl,extra:ex,slots:{},pl:[]});toast((x0?x0.n:'Jugador')+' quitado de '+PES[pos0]);
     }
   }
+  if(act==='star'){const id=acting();if(!id)return;const w=wishOf(id),v=b.dataset.id,st=new Set(w.star||[]);st.has(v)?st.delete(v):st.add(v);saveWish(id,{...w,star:[...st]})}
   if(act==='mv'){const id=acting(),w=wishOf(id),pos=slotPos(id,curSlot),o=posOrder(w,pos,id),i=+b.dataset.i,j=i+ +b.dataset.d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];saveWish(id,{...w,order:{...(w.order||{}),[pos]:o},slots:{},pl:[]})}
   if(act==='slot'){curSlot=curSlot===b.dataset.s?null:b.dataset.s;$('#q').value='';render();if(curSlot)setTimeout(()=>$('#slotEd').scrollIntoView({behavior:'smooth',block:'start'}),50)}
   if(act==='slotclose'){curSlot=null;render()}
@@ -1469,7 +1474,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261222000201';
+const APPV='20261222000347';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
