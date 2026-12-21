@@ -171,7 +171,7 @@ form input[type=text]{width:100%}
   <div class="panel cfg">
     <div><label for="cTurn">Segundos por turno (0 = sin límite)</label><input type="number" id="cTurn" min="0" max="600"></div>
     <div><label class="check" style="margin:0 0 10px"><input type="checkbox" id="cAuto"> Autoelección al acabar el tiempo</label></div>
-    <div class="row"><button class="btn" id="bOrder">Sortear orden y empezar</button><button id="bPause" hidden>Pausar reloj</button><button class="ghost sm" id="bLock"></button></div>
+    <div class="row"><button class="btn" id="bOrder">Sortear orden y empezar</button><button id="bPause" hidden>Pausar reloj</button><button class="ghost sm" id="bLock"></button><button class="sm" id="bReset" style="border-color:var(--red);color:#ff8a8a" hidden>Reiniciar draft</button></div>
   </div>
   <div id="turn"></div>
   <div class="panel" style="margin-top:16px">
@@ -843,7 +843,7 @@ function renderDraft(c,ps){
   $('#bOrder').textContent=st.phase==='off'?'Sortear orden y empezar':'Volver a sortear el orden';
   $('#bLock').textContent=PIN?'Salir del modo organizador':'Entrar como organizador';
   setVal('#cTurn',c.turnSec);setVal('#cAuto',c.auto);
-  $('#bPause').hidden=!st.cur||!c.turnSec;$('#bPause').textContent=c.paused?'Reanudar reloj':'Pausar reloj';
+  $('#bPause').hidden=!st.cur||!c.turnSec;$('#bReset').hidden=st.phase==='off'&&!Object.keys(S.picks).length&&!players().some(p=>(p.fich||[]).length||p.card);$('#bPause').textContent=c.paused?'Reanudar reloj':'Pausar reloj';
   let h='';
   if(!ps.length)h='<p class="mut">Primero tiene que haber gente inscrita.</p>';
   else if(st.phase==='off'){const sin=ps.filter(p=>!p.team);h=`<p class="mut" style="margin-top:14px">Antes del draft, cada uno reserva su club base y prepara su plantilla de preferencias en Mi draft. Cuando estéis todos, sortead el orden.</p>${sin.length?`<div class="row">${sin.map(p=>`<button class="sm" data-act="actas" data-p="${esc(p.id)}">Elegir club por ${esc(p.name)}</button>`).join('')}</div>`:'<p class="st-ok">Todos tienen club base.</p>'}`}
@@ -1177,6 +1177,16 @@ $('#bOrder').addEventListener('click',async()=>{
   {const ids=ps.map(p=>p.id),c0=cfg(),first=shuffle(ids),blocks=[first];for(let i=1;i<Math.ceil(c0.fich/2);i++)blocks.push(shuffle(ids));setCfg({draftOrder:first,blocks,draftAt:Date.now(),paused:false})}
 });
 $('#bLock').addEventListener('click',()=>PIN?forgetPin():getPin());
+$('#bReset').addEventListener('click',async()=>{
+  if(!(await getPin()))return;
+  const ps=players(),nf=ps.reduce((n,p)=>n+(p.fich||[]).length,0),nm2=matches().length;
+  if(!(await ask(`¿Reiniciar el draft? Se borrarán ${nf} fichajes, las cartas y el orden. Se mantienen los inscritos, sus clubes base y sus plantillas de preferencias.`+(nm2?` Ojo: ya hay ${nm2} partidos creados en el torneo; no se borran, pero quedarán con las plantillas vacías.`:''))))return;
+  toast('Reiniciando…');
+  await setCfg({draftOrder:[],blocks:[],draftAt:0,paused:false});
+  for(const p of ps)if((p.fich||[]).length||p.card){const {id,...rest}=p;await put('players',id,{...S.players[id],fich:[],card:''})}
+  for(const id of Object.keys(S.picks))await del('picks',id);
+  toast('Draft reiniciado');
+});
 $('#bPause').addEventListener('click',()=>{const c=cfg();setCfg(c.paused?{paused:false,draftAt:Date.now()}:{paused:true})});
 $('#cTurn').addEventListener('change',e=>setCfg({turnSec:Math.max(0,Math.min(600,parseInt(e.target.value)||0)),draftAt:Date.now()}));
 $('#cAuto').addEventListener('change',e=>setCfg({auto:e.target.checked}));
@@ -1281,7 +1291,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221123626';
+const APPV='20261221124114';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
