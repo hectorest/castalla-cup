@@ -197,6 +197,12 @@ form input[type=text]{width:100%}
     <h3>Orden y elecciones</h3>
     <ol class="board" id="board"></ol>
   </div>
+  <div class="panel" id="freeBox" style="margin-top:16px">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">Listas de los jugadores · agentes libres</h3><span class="mut small" id="freeCount"></span></div>
+    <p class="small mut">Todos los futbolistas que aparecen en alguna plantilla de preferencias, agrupados por su club en el juego. Pásalos a <b>Agentes libres</b> en el <span class="gname">FIFA 21</span> antes del draft (<b>Personalizar → Editar equipos → Traspasar jugadores</b>, eliges el club, el jugador y como destino Agentes libres) y márcalos aquí. Así, el día del draft todos los traspasos salen del mismo sitio.</p>
+    <div class="row" style="margin-bottom:10px"><button class="sm" data-act="freeview" data-v="club">Por club</button><button class="sm" data-act="freeview" data-v="player">Por participante</button><button class="sm ghost" data-act="freecopy">Copiar lista</button><label class="check" style="margin:0"><input type="checkbox" id="freeHide"> Ocultar los ya liberados</label></div>
+    <div id="freeList"></div>
+  </div>
   <div class="panel" id="sheet" hidden style="margin-top:16px">
     <h3>Hoja de fichajes para el <span class="gname">FIFA 21</span> <span class="mut small" id="sheetCount"></span></h3>
     <ol class="steps">
@@ -888,10 +894,36 @@ function renderDraft(c,ps){
     ${p.team?`<button class="ghost sm" data-act="unpick" data-p="${esc(i)}">Deshacer</button>`:''}</span></li>`}).join(''):'';
   const all=ps.filter(p=>p.team&&(p.fich||[]).length);
   $('#sheet').hidden=!all.length;
-  $('#sheetList').innerHTML=all.map(p=>`<li><b>${esc(p.team)}</b> <span class="mut small">(${esc(p.name)})</span><ul>${p.fich.map((f,k)=>`<li><label class="check" style="margin:4px 0"><input type="checkbox" data-act="fichok" data-p="${esc(p.id)}" data-i="${k}" ${f.ok?'checked':''}> ${esc(f.n)} <span class="mut small">(${esc(PES[f.spos]||'')}) ← ${esc(f.from)}</span></label></li>`).join('')}</ul></li>`).join('');
+  $('#sheetList').innerHTML=all.map(p=>`<li><b>${esc(p.team)}</b> <span class="mut small">(${esc(p.name)})</span><ul>${p.fich.map((f,k)=>`<li><label class="check" style="margin:4px 0"><input type="checkbox" data-act="fichok" data-p="${esc(p.id)}" data-i="${k}" ${f.ok?'checked':''}> ${esc(f.n)} <span class="mut small">(${esc(PES[f.spos]||'')}) ← ${freedSet().has(f.id)?'<b style="color:var(--gold)">Agentes libres</b> (antes '+esc(f.from)+')':esc(f.from)}</span></label></li>`).join('')}</ul></li>`).join('');
   const tot=all.reduce((n,p)=>n+p.fich.length,0),ok=all.reduce((n,p)=>n+p.fich.filter(f=>f.ok).length,0);
   $('#sheetCount').textContent=`${ok} de ${tot} hechos`;
+  renderFree();
 }
+let freeView='club';
+const freedSet=()=>new Set(cfg().freed||[]);
+function wishAgg(){
+  const m=new Map();
+  players().forEach(p=>{const w=wishOf(p.id);Object.entries(w.slots||{}).forEach(([sid,l])=>(l||[]).forEach(id=>{const x=itemFromId(id,p.id);if(!x)return;const k=id.startsWith('m:')?'n:'+norm(x.n):id;
+    if(!m.has(k))m.set(k,{k,id:id.startsWith('m:')?'':id,x,who:new Set(),slots:[]});const e=m.get(k);e.who.add(p.name);e.slots.push([p.name,sid])}))});
+  return [...m.values()];
+}
+function renderFree(){
+  const box=$('#freeBox');if(!PIN){box.hidden=true;return}box.hidden=false;
+  const L=wishAgg(),F=freedSet(),hide=$('#freeHide').checked,done=L.filter(e=>e.id&&F.has(e.id)).length;
+  $('#freeCount').textContent=L.length?`${done} de ${L.length} en agentes libres`:'';
+  document.querySelectorAll('[data-act=freeview]').forEach(b=>b.classList.toggle('btn',b.dataset.v===freeView));
+  if(!L.length){$('#freeList').innerHTML='<p class="mut small">Todavía nadie tiene jugadores en su plantilla de preferencias.</p>';return}
+  const item=e=>{const on=e.id&&F.has(e.id);if(hide&&on)return '';return `<li class="${on?'taken':''}"><div class="ova">${e.x.o||'–'}</div><div><div class="t">${esc(e.x.n)}</div><div class="s">${esc((e.x.ps||[e.x.pos]).join(', '))} · en ${e.who.size} lista${e.who.size>1?'s':''}: ${esc([...e.who].join(', '))}</div></div><div class="acts">${e.id?`<label class="check" style="margin:0;white-space:nowrap"><input type="checkbox" data-act="freeok" data-id="${esc(e.id)}" ${on?'checked':''}> Liberado</label>`:'<span class="small mut">Añadido a mano</span>'}</div></li>`};
+  if(freeView==='club'){
+    const by={};L.forEach(e=>{(by[e.x.club||'Sin club']=by[e.x.club||'Sin club']||[]).push(e)});
+    const clubs=Object.keys(by).sort((a,b)=>by[b].length-by[a].length||a.localeCompare(b));
+    $('#freeList').innerHTML=clubs.map(c=>{const items=by[c].sort((a,b)=>(b.x.o||0)-(a.x.o||0)).map(item).join('');const left=by[c].filter(e=>!(e.id&&F.has(e.id))).length;return items?`<h4 style="margin:16px 0 4px;font:800 24px 'Barlow Condensed',sans-serif">${esc(c)} <span class="mut small">· ${left?left+' por liberar':'todo liberado'}</span></h4><ul class="items">${items}</ul>`:''}).join('')||'<p class="mut small">Todo liberado.</p>';
+  }else{
+    $('#freeList').innerHTML=players().map(p=>{const w=wishOf(p.id),sl=slotsOf(p.id).all;const rows=sl.map(e=>{const l=(w.slots[e.id]||[]).map(id=>itemFromId(id,p.id)).filter(Boolean);return l.length?`<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)"><b style="color:var(--gold);display:inline-block;min-width:44px">${e.pos==='SUP'?'SUP':PES[e.pos]}</b> ${l.map((x,i)=>`${i+1}. ${esc(x.n)}${x.club?' <span class="mut">('+esc(x.club)+')</span>':''}`).join(' · ')}</div>`:''}).join('');
+      return `<details style="margin:8px 0"><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px"><b>${esc(p.name)}</b> <span class="mut small">${esc(p.team||'sin club')} · ${formOf(p.id)} · ${Object.values(w.slots||{}).reduce((n,l)=>n+(l||[]).length,0)} opciones</span></summary>${rows||'<p class="mut small">Lista vacía.</p>'}</details>`}).join('');
+  }
+}
+$('#freeHide').addEventListener('change',renderFree);
 const wishCount=pid=>{const w=wishOf(pid);return w.clubs.length+w.pl.length+w.man.length};
 
 /* ---------- Mi draft (móvil) ---------- */
@@ -1315,6 +1347,11 @@ document.addEventListener('click',async e=>{
   if(act==='pickclub'){const id=acting(),v=b.dataset.id,st=draftState(cfg());if(st.phase!=='off'&&!PIN){toast('El draft ya ha empezado');return}if(!clubStatus(v,taken()).ok){toast(v+' ya está cogido');return}if(await put('players',id,{...S.players[id],team:v})){clubEdit=false;$('#cq').value='';render();toast('¡'+v+' es tu club base! Ahora prepara tu plantilla.')}}
   if(act==='clubedit'){clubEdit=!clubEdit;render()}
   if(act==='pickpl'){const id=acting(),x=itemFromId(b.dataset.id,id);if(x&&await doPick(id,'fich',{...x,slotId:curSlot})){toast('¡Fichado '+x.n+'!');curSlot=null;render()}}
+  if(act==='freeview'){freeView=b.dataset.v;renderFree()}
+  if(act==='freeok'){const F=freedSet(),v=b.dataset.id;b.checked?F.add(v):F.delete(v);if(!(await setCfg({freed:[...F]})))render()}
+  if(act==='freecopy'){const by={};wishAgg().forEach(e=>{(by[e.x.club||'Sin club']=by[e.x.club||'Sin club']||[]).push(e)});const F=freedSet();
+    const txt=Object.keys(by).sort().map(c=>c+'\n'+by[c].sort((a,b)=>(b.x.o||0)-(a.x.o||0)).map(e=>`  ${e.id&&F.has(e.id)?'[x]':'[ ]'} ${e.x.n} (${e.x.o||'–'}, ${e.x.pos||''})`).join('\n')).join('\n\n');
+    try{await navigator.clipboard.writeText(txt);toast('Lista copiada')}catch(e){toast('No se ha podido copiar')}}
   if(act==='fichok'){
     const p=S.players[pid],f=(p.fich||[]).map((x,i)=>i===+b.dataset.i?{...x,ok:b.checked}:x);
     put('players',pid,{...p,fich:f});
@@ -1350,7 +1387,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221211205';
+const APPV='20261221223723';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
