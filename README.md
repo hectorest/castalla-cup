@@ -5,4 +5,6 @@ App para la cena de equipo con torneo de FIFA 21: inscripción (pizza o kebab), 
 - Web estática servida con GitHub Pages.
 - Datos en Supabase (tabla `docs`, tiempo real). Las acciones de organizador piden un PIN que se comprueba en el servidor.
 - `players.json`: jugadores y clubes de FIFA 21 (datos públicos de sofifa, media 67+).
+- `players_fc26.json`: jugadores y clubes de EA FC 26 (datos públicos de sofifa, actualización del 19/09/2025, media 67+).
+- El juego se elige en Organizar → Juego.
 - `vendor/supabase.js`: supabase-js 2.120.1 (UMD).

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Castalla Cup · Cena de Navidad</title>
-<meta name="claude:search" content="App para organizar una cena de equipo con torneo de FIFA 21. Los jugadores se inscriben eligiendo pizza o kebab, hacen un draft en directo con pantalla para la tele y el móvil (clubes, fichajes por posición y cartas especiales), juegan una liga individual (sistema suizo) o por parejas rotativas y siguen la clasificación en directo. Incluye el reglamento completo. Estética navideña azul noche, rojo y amarillo.">
+<meta name="claude:search" content="App para organizar una cena de equipo con torneo de FIFA 21 o EA FC 26. Los jugadores se inscriben eligiendo pizza o kebab, hacen un draft en directo con pantalla para la tele y el móvil (clubes, fichajes por posición y cartas especiales), juegan una liga individual (sistema suizo) o por parejas rotativas y siguen la clasificación en directo. Incluye el reglamento completo. Estética navideña azul noche, rojo y amarillo.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600;700&family=Kaushan+Script&display=swap" rel="stylesheet">
 <style>
@@ -68,7 +68,7 @@ nav a[aria-current]{color:var(--ink);background:var(--card2)}
       <div id="champHome"></div>
       <h1>Cena de equipo</h1>
       <span class="script">de Navidad</span>
-      <p class="mut">CF Castalla Juvenil · Torneo de FIFA 21 con draft, fichajes, cartas y liga única como la Champions.</p>
+      <p class="mut">CF Castalla Juvenil · Torneo de <span class="gname">FIFA 21</span> con draft, fichajes, cartas y liga única como la Champions.</p>
       <div class="facts">
         <div class="fact"><span>Hora</span><b>20:30</b></div>
         <div class="fact"><span>Lugar</span><b>Cochera de Héctor</b></div>
@@ -169,6 +169,7 @@ form input[type=text]{width:100%}
   <h3>Draft</h3>
   <p class="mut">El club base se elige antes, desde Mi draft. En directo: 14 rondas en serpiente para fichar 11 titulares y 3 suplentes y, al final, las cartas en orden inverso. Pon la <a href="#tv" style="color:var(--gold)">Pantalla TV</a> en la tele y que cada uno abra <a href="#midraft" style="color:var(--gold)">Mi draft</a> en su móvil.</p>
   <div class="panel cfg">
+    <div><label for="cGame">Juego</label><select id="cGame"><option value="fifa21">FIFA 21</option><option value="fc26">EA FC 26</option></select></div>
     <div><label for="cTurn">Segundos por turno (0 = sin límite)</label><input type="number" id="cTurn" min="0" max="600"></div>
     <div><label class="check" style="margin:0 0 10px"><input type="checkbox" id="cAuto"> Autoelección al acabar el tiempo</label></div>
     <div class="row"><button class="btn" id="bOrder">Sortear orden y empezar</button><button id="bPause" hidden>Pausar reloj</button><button class="ghost sm" id="bLock"></button><button class="sm" id="bReset" style="border-color:var(--red);color:#ff8a8a" hidden>Reiniciar draft</button></div>
@@ -179,7 +180,7 @@ form input[type=text]{width:100%}
     <ol class="board" id="board"></ol>
   </div>
   <div class="panel" id="sheet" hidden style="margin-top:16px">
-    <h3>Hoja de fichajes para el FIFA 21 <span class="mut small" id="sheetCount"></span></h3>
+    <h3>Hoja de fichajes para el <span class="gname">FIFA 21</span> <span class="mut small" id="sheetCount"></span></h3>
     <ol class="steps">
       <li>En el menú principal, ve a <b>Personalizar → Editar equipos → Traspasar jugadores</b>.</li>
       <li>Busca la liga y el club de origen, elige al jugador y, como destino, el club base del participante.</li>
@@ -262,7 +263,7 @@ details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(-
         <div class="search"><input id="q" type="search" placeholder="Buscar jugador…" autocomplete="off" aria-label="Buscar jugador"><label class="check" style="margin:0"><input type="checkbox" id="qAll"> Todas las posiciones</label><select id="qGrp" aria-label="Tipo de suplente" hidden><option value="">Cualquier posición</option><option value="POR">Porteros</option><option value="DEF">Defensas</option><option value="MED">Medios</option><option value="DEL">Delanteros</option></select></div>
         <ul class="items" id="results"></ul>
         <details class="manual" id="manualBox"><summary>¿No lo encuentras? Añádelo a mano</summary>
-          <div class="search"><input id="mName" placeholder="Nombre del jugador" autocomplete="off" aria-label="Nombre del jugador"><input id="mClub" placeholder="Su club en FIFA 21" autocomplete="off" aria-label="Club del jugador"><button id="bManual">Añadir a este puesto</button></div>
+          <div class="search"><input id="mName" placeholder="Nombre del jugador" autocomplete="off" aria-label="Nombre del jugador"><input id="mClub" placeholder="Su club en el juego" autocomplete="off" aria-label="Club del jugador"><button id="bManual">Añadir a este puesto</button></div>
         </details>
       </div>
       <div class="myteam" id="myTeam"></div>
@@ -423,7 +424,7 @@ const CARDS={
 };
 const CLUBS=['Real Madrid','FC Barcelona','Atlético de Madrid','Athletic Club','Real Sociedad','Villarreal CF','Real Betis','Sevilla FC','Valencia CF','Girona FC','RC Celta','CA Osasuna','RCD Mallorca','Rayo Vallecano','Getafe CF','Deportivo Alavés','RCD Espanyol','Levante UD','Elche CF','Real Oviedo','Manchester City','Liverpool','Arsenal','Chelsea','Manchester United','Tottenham Hotspur','Newcastle United','Aston Villa','FC Bayern München','Borussia Dortmund','Bayer 04 Leverkusen','RB Leipzig','Paris Saint-Germain','Olympique de Marseille','AS Monaco','Inter','AC Milan','Juventus','Napoli','AS Roma','Atalanta','Lazio','SL Benfica','FC Porto','Sporting CP','Ajax','PSV','Feyenoord','Galatasaray','Fenerbahçe','Celtic','Al Nassr','Al Hilal','LA Galaxy'];
 
-const DEF={mode:'parejas',rounds:4,half:4,consoles:1,cards:true,fich:2,turnSec:30,auto:true,homePads:2,paused:false,draftAt:0,draftOrder:[],show:{}};
+const DEF={mode:'parejas',rounds:4,half:4,consoles:1,cards:true,fich:2,turnSec:30,auto:true,homePads:2,game:'fifa21',paused:false,draftAt:0,draftOrder:[],show:{}};
 const GATED=[['midraft','Mi draft',true],['tv','Pantalla TV',false],['torneo','Torneo',false],['clasificacion','Clasificación',false],['reglamento','Reglamento',true]];
 const S={players:{},matches:{},config:{},wish:{},picks:{}};
 const cfg=()=>({...DEF,...(S.config.main||{}),fich:14});
@@ -691,6 +692,7 @@ function route(){
 addEventListener('hashchange',()=>{route();render();scrollTo(0,0)});
 
 function render(){
+  loadFD();
   const c=cfg(),ps=players();
   const piz=ps.filter(p=>p.food==='pizza').length,keb=ps.length-piz,casa=cfg().homePads??2,man=ps.reduce((n,p)=>n+pads(p),0)+casa;
   const ch=champion();
@@ -699,6 +701,7 @@ function render(){
 
   // inicio
   route();
+  document.querySelectorAll('.gname').forEach(e=>e.textContent=gname());
   {const mp=me&&S.players[me],ps0=players();
    $('#loginBox').hidden=!!mp||!ps0.length;
    if(!mp&&ps0.length)$('#loginBox').innerHTML=loginOpen?`<h3>Entrar con tu PIN</h3><p class="small mut">Pulsa tu nombre y escribe el PIN que te inventaste al inscribirte.</p><div class="who-pick">${ps0.map(p=>`<button data-act="iam" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div><button class="ghost sm" style="margin-top:10px" data-act="loginopen">Cancelar</button>`:`<div class="row" style="justify-content:space-between"><div><b>¿Ya te inscribiste desde otro móvil?</b><div class="small mut">Entra con tu nombre y tu PIN.</div></div><button class="btn" data-act="loginopen">Entrar</button></div>`;
@@ -736,12 +739,18 @@ function render(){
 const GRP={GK:'POR',CB:'DEF',LB:'DEF',RB:'DEF',LWB:'DEF',RWB:'DEF',CDM:'MED',CM:'MED',CAM:'MED',LM:'MED',RM:'MED',ST:'DEL',CF:'DEL',LW:'DEL',RW:'DEL'};
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let FD=null;
-fetch('players.json').then(r=>r.json()).then(d=>{
-  const byId=new Map(),clubOva=new Map();
-  const pl=d.p.map(([id,n,o,pos,club,long,ps])=>{const x={id:String(id),n,o,pos,club,ps:(ps||pos).split(','),g:GRP[pos]||'MED',k:norm(n+' '+long+' '+club)};byId.set(x.id,x);return x});
-  const cl=d.c.map(([n,o,lg])=>{clubOva.set(norm(n),o);return{n,o,lg,k:norm(n+' '+lg)}});
-  FD={pl,byId,cl,clubOva};render();
-}).catch(e=>{console.warn(e);FD={pl:[],byId:new Map(),cl:CLUBS.map(n=>({n,o:0,lg:'',k:norm(n)})),clubOva:new Map()};render()});
+let FDkey='',FDcache={};
+function loadFD(){
+  const k=gkey();if(FDkey===k)return;FDkey=k;
+  if(FDcache[k]){FD=FDcache[k];render();return}
+  FD=null;
+  fetch(GAMES[k].f).then(r=>r.json()).then(d=>{
+    const byId=new Map(),clubOva=new Map();
+    const pl=d.p.map(([id,n,o,pos,club,long,ps])=>{const x={id:String(id),n,o,pos,club,ps:(ps||pos).split(','),g:GRP[pos]||'MED',k:norm(n+' '+long+' '+club)};byId.set(x.id,x);return x});
+    const cl=d.c.map(([n,o,lg])=>{clubOva.set(norm(n),o);return{n,o,lg,k:norm(n+' '+lg)}});
+    FDcache[k]={pl,byId,cl,clubOva};if(FDkey===k){FD=FDcache[k];render()}
+  }).catch(e=>{console.warn(e);FD={pl:[],byId:new Map(),cl:CLUBS.map(n=>({n,o:0,lg:'',k:norm(n)})),clubOva:new Map()};render()});
+}
 const clubO=n=>FD&&FD.clubOva.get(norm(n))||0;
 
 /* ---------- estado del draft ---------- */
@@ -760,6 +769,8 @@ function draftState(c){
   if(!q.length)return{phase:'done',ord,q};
   return{phase:q[0].ph,r:q[0].r,cur:q[0].pid,ord,q};
 }
+const GAMES={fifa21:{n:'FIFA 21',f:'players.json'},fc26:{n:'EA FC 26',f:'players_fc26.json'}};
+const gkey=()=>GAMES[cfg().game]?cfg().game:'fifa21',gname=()=>GAMES[gkey()].n;
 const PHL={club:'club base',fich:'fichaje',card:'carta'};
 function turnStart(c){return Math.max(c.draftAt||0,...Object.values(S.picks).map(x=>x.at||0))}
 function timeLeft(c){if(!c.turnSec||c.paused)return null;return c.turnSec-(Date.now()-turnStart(c))/1000}
@@ -842,7 +853,7 @@ function renderDraft(c,ps){
   const st=draftState(c),cur=st.cur;
   $('#bOrder').textContent=st.phase==='off'?'Sortear orden y empezar':'Volver a sortear el orden';
   $('#bLock').textContent=PIN?'Salir del modo organizador':'Entrar como organizador';
-  setVal('#cTurn',c.turnSec);setVal('#cAuto',c.auto);
+  setVal('#cGame',gkey());setVal('#cTurn',c.turnSec);setVal('#cAuto',c.auto);
   $('#bPause').hidden=!st.cur||!c.turnSec;$('#bReset').hidden=st.phase==='off'&&!Object.keys(S.picks).length&&!players().some(p=>(p.fich||[]).length||p.card);$('#bPause').textContent=c.paused?'Reanudar reloj':'Pausar reloj';
   let h='';
   if(!ps.length)h='<p class="mut">Primero tiene que haber gente inscrita.</p>';
@@ -942,7 +953,7 @@ function renderClubStep(pid,st){
   if(!$('#clubSearch').hidden&&FD){
     const q=norm($('#cq').value.trim());
     const L=FD.cl.filter(x=>!q||x.k.includes(q)).slice(0,q?25:10);
-    $('#cres').innerHTML=(q?'':'<li class="small mut" style="display:block">Los clubes con más media de FIFA 21. Escribe para buscar.</li>')+L.map(x=>{const mineC=norm(p.team)===norm(x.n),stt=mineC?{ok:true,t:'Tu club'}:clubStatus(x.n,T);
+    $('#cres').innerHTML=(q?'':'<li class="small mut" style="display:block">Los clubes con más media de '+gname()+'. Escribe para buscar.</li>')+L.map(x=>{const mineC=norm(p.team)===norm(x.n),stt=mineC?{ok:true,t:'Tu club'}:clubStatus(x.n,T);
       return `<li class="${stt.ok?'':'taken'}"><div class="ova">${x.o}</div><div><div class="t">${esc(x.n)}</div><div class="s">${esc(x.lg)} · <span class="${stt.ok?'st-ok':'st-no'}">${esc(stt.t)}</span></div></div><div class="acts">${stt.ok&&!mineC?`<button class="btn sm" data-act="pickclub" data-id="${esc(x.n)}">Elegir</button>`:''}</div></li>`}).join('')||'<li class="mut small" style="display:block">Sin resultados.</li>';
   }
 }
@@ -955,9 +966,9 @@ function renderResults(){
   let base=FD.pl.filter(x=>(all||fits(x,pos))&&(!grp||x.g===grp)&&!inL.has(x.id));
   let head='';
   if(!q){
-    if(st.phase==='off'&&pos==='SUP'){const cut=Math.max(0,players().length*11);const after=new Set(FD.pl.slice(cut).map(x=>x.id));base=base.filter(x=>after.has(x.id));head=`Jugadores que suelen quedar libres al final del draft (por debajo del puesto ${cut} de FIFA 21, que es más o menos lo que se habrá fichado para los onces). Escribe para buscar otro.`}
+    if(st.phase==='off'&&pos==='SUP'){const cut=Math.max(0,players().length*11);const after=new Set(FD.pl.slice(cut).map(x=>x.id));base=base.filter(x=>after.has(x.id));head=`Jugadores que suelen quedar libres al final del draft (por debajo del puesto ${cut} de ${gname()}, que es más o menos lo que se habrá fichado para los onces). Escribe para buscar otro.`}
     else if(st.phase!=='off'){base=base.filter(x=>fichStatus(x,pid,T).ok);head=pos==='SUP'?'Los mejores que siguen libres ahora mismo.':'Los mejores '+PES[pos]+' que siguen libres ahora mismo.'}
-    else head='Los mejores '+PES[pos]+' de FIFA 21. Escribe para buscar.';
+    else head='Los mejores '+PES[pos]+' de '+gname()+'. Escribe para buscar.';
   }else base=base.filter(x=>x.k.includes(q));
   const L=base.slice(0,q?25:10);
   $('#results').innerHTML=(head?`<li class="small mut" style="display:block">${head}</li>`:'')+L.map(x=>{const s2=fichStatus(x,pid,T);
@@ -1112,16 +1123,16 @@ function renderTable(c){
 function renderRules(c){
   const par=c.mode==='parejas';
   const h=`
-  <p class="mut">Configuración actual: <b>${par?'parejas rotativas':'individual'}</b> · liga única de ${c.rounds} jornadas · ${c.fich} fichaje(s) por jugador · partes de ${c.half} minutos · cartas ${c.cards?'activadas':'desactivadas'} · FIFA 21 · ${c.consoles} consola(s).</p>
+  <p class="mut">Configuración actual: <b>${par?'parejas rotativas':'individual'}</b> · liga única de ${c.rounds} jornadas · ${c.fich} fichaje(s) por jugador · partes de ${c.half} minutos · cartas ${c.cards?'activadas':'desactivadas'} · ${gname()} · ${c.consoles} consola(s).</p>
   <h3>1. El draft</h3>
   <ol><li>El día de la cena, el organizador pulsa «Sortear orden y empezar» y la app hace todos los sorteos del draft (uno por cada pareja de rondas), que se van desvelando en la tele.</li>
   <li><b>Cómo se elige:</b> el turno sale en la Pantalla TV. Cada uno elige desde su móvil, en Mi draft, donde puede preparar antes una lista de clubes y de jugadores por posición. Hay ${c.turnSec?c.turnSec+' segundos por turno':'tiempo libre por turno'}${c.turnSec&&c.auto?': si se acaba, la app elige el mejor libre de tu lista (o, si no queda ninguno, el mejor libre del juego)':''}.</li>
-  <li><b>Antes del torneo, el club base:</b> cada jugador reserva un club de FIFA 21 en Mi draft (solo clubes, nada de selecciones). El primero que lo reserva se lo queda, y se puede cambiar hasta que empiece el draft. Pone la equipación y el estadio; sus futbolistas no cuentan si no los fichas.</li>
-  <li><b>En directo, 14 rondas de fichajes, de dos en dos:</b> antes de cada pareja de rondas (1-2, 3-4, 5-6…) hay un sorteo nuevo. La primera ronda de la pareja va en ese orden y la segunda al revés, así nadie se queda siempre en el mismo sitio y todos suman lo mismo. Cada uno ficha <b>14 futbolistas: 11 titulares y 3 suplentes</b>, de cualquier club de FIFA 21. Un jugador fichado ya no lo puede coger nadie más.</li>
+  <li><b>Antes del torneo, el club base:</b> cada jugador reserva un club de ${gname()} en Mi draft (solo clubes, nada de selecciones). El primero que lo reserva se lo queda, y se puede cambiar hasta que empiece el draft. Pone la equipación y el estadio; sus futbolistas no cuentan si no los fichas.</li>
+  <li><b>En directo, 14 rondas de fichajes, de dos en dos:</b> antes de cada pareja de rondas (1-2, 3-4, 5-6…) hay un sorteo nuevo. La primera ronda de la pareja va en ese orden y la segunda al revés, así nadie se queda siempre en el mismo sitio y todos suman lo mismo. Cada uno ficha <b>14 futbolistas: 11 titulares y 3 suplentes</b>, de cualquier club de ${gname()}. Un jugador fichado ya no lo puede coger nadie más.</li>
   <li><b>Formación y puestos:</b> cada uno elige su formación antes de su primer fichaje (4-4-2, 4-3-3, 4-2-3-1, 3-5-2…). Cada fichaje va a un puesto exacto del once (POR, LI, DFC, LD, MCD, MC, MCO, MI, MD, EI, ED, DC) o a uno de los 3 huecos del banquillo, y cada puesto solo admite un jugador.</li>
   ${c.cards?`<li><b>Ronda final, cartas:</b> en orden inverso al primer sorteo. Cada jugador se lleva una carta de un solo uso, que tiene que anunciar <b>antes</b> de empezar el partido.</li>`:''}</ol>
   ${c.cards?`<div class="ctable">${Object.entries(CARDS).filter(([k])=>par||k!=='mando').map(([k,v])=>`<div><b>${v.n}</b> · ${v.d}</div>`).join('')}</div>`:''}
-  ${c.fich?`<p>Al terminar el draft, el organizador hace los traspasos en el FIFA (Personalizar → Editar equipos → Traspasar jugadores) siguiendo la hoja de fichajes de la app. En cada partido solo pueden jugar tus 14 fichados: los 11 titulares de inicio y los 3 suplentes en el banquillo. Los demás futbolistas del club base no pueden salir al campo.</p>`:''}
+  ${c.fich?`<p>Al terminar el draft, el organizador hace los traspasos en el ${gname()} (Personalizar → Editar equipos → Traspasar jugadores) siguiendo la hoja de fichajes de la app. En cada partido solo pueden jugar tus 14 fichados: los 11 titulares de inicio y los 3 suplentes en el banquillo. Los demás futbolistas del club base no pueden salir al campo.</p>`:''}
   <h3>2. Fase liga (como la Champions)</h3>
   <ul><li>Una única clasificación para todos. No es un todos contra todos: el calendario completo de las ${c.rounds} jornadas se sortea de una vez al acabar el draft.</li>
   <li>Los jugadores se reparten en 4 bombos según la media de su plantilla, y el sorteo hace que cada uno se cruce con rivales de bombos distintos.</li>
@@ -1193,6 +1204,13 @@ $('#bReset').addEventListener('click',async()=>{
 });
 $('#bPause').addEventListener('click',()=>{const c=cfg();setCfg(c.paused?{paused:false,draftAt:Date.now()}:{paused:true})});
 $('#cTurn').addEventListener('change',e=>setCfg({turnSec:Math.max(0,Math.min(600,parseInt(e.target.value)||0)),draftAt:Date.now()}));
+$('#cGame').addEventListener('change',async e=>{
+  const v=e.target.value,nf=players().reduce((n,p)=>n+(p.fich||[]).length,0);
+  if(nf){toast('Ya hay fichajes: reinicia el draft antes de cambiar de juego');e.target.value=gkey();return}
+  const withClub=players().filter(p=>p.team).length;
+  if(withClub&&!(await ask(`¿Cambiar a ${GAMES[v].n}? ${withClub} jugador(es) ya tienen club base: lo conservan, pero revisad que exista con el mismo nombre en el nuevo juego. Las plantillas de preferencias se mantienen (los jugadores que no estén en ${GAMES[v].n} dejarán de salir).`))){e.target.value=gkey();return}
+  if(await setCfg({game:v}))toast('Juego: '+GAMES[v].n);else e.target.value=gkey();
+});
 $('#cAuto').addEventListener('change',e=>setCfg({auto:e.target.checked}));
 $('#bFull').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Este navegador no deja ponerla a pantalla completa'))}catch(e){}});
 $('#bManual').addEventListener('click',()=>{
@@ -1295,7 +1313,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221124606';
+const APPV='20261221125316';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
