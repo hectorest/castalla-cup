@@ -77,7 +77,7 @@ nav a[aria-current]{color:var(--ink);background:var(--card2)}
       </div>
       <div class="stats" id="hStats"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <span id="ctaJoin" class="row"><a href="#inscripcion"><button class="btn">Apuntarme</button></a><a href="#inscripcion" data-act="loginopen2"><button class="ghost">Ya estoy inscrito</button></a></span><a href="#midraft" id="ctaPrep" hidden><button class="btn">Preparar mi plantilla</button></a>
+        <span id="ctaJoin" class="row"><a href="#inscripcion"><button class="btn">Apuntarme</button></a><a href="#inscripcion" data-act="loginopen2"><button class="ghost">Ya estoy inscrito</button></a></span><span id="ctaSoon" class="tag t-club" style="font-size:18px;padding:10px 18px" hidden>Inscripciones: muy pronto</span><a href="#midraft" id="ctaPrep" hidden><button class="btn">Preparar mi plantilla</button></a>
         <a href="#reglamento"><button class="ghost">Ver reglamento</button></a>
       </div>
     </div>
@@ -156,14 +156,14 @@ form input[type=text]{width:100%}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 </style>
 <section id="v-locked" hidden>
-  <div class="turn" style="margin-top:24px" id="lockMsg"><div class="who">Todavía no</div><p>Esta sección se abrirá cuando el organizador lo diga. Mientras tanto, apúntate y prepara tu plantilla.</p><a href="#inicio"><button class="btn">Volver al inicio</button></a></div>
+  <div class="turn" style="margin-top:24px" id="lockMsg"><div class="who" id="lockT">Todavía no</div><p id="lockP">Esta sección se abrirá cuando el organizador lo diga. Mientras tanto, apúntate y prepara tu plantilla.</p><a href="#inicio"><button class="btn">Volver al inicio</button></a></div>
   <div class="panel" style="margin-top:24px;max-width:480px" id="lockOrg"><h3>Zona del organizador</h3><p class="mut">Necesitas el PIN de organizador.</p><button class="btn" data-act="pin">Entrar con PIN</button></div>
 </section>
 <section id="v-draft" class="view" hidden>
   <h2>Organizar</h2>
   <div class="panel" style="margin-bottom:16px">
     <h3>Secciones visibles para los jugadores</h3>
-    <p class="mut small">Inicio e Inscripción están siempre abiertas. Tú, con el PIN, lo ves todo.</p>
+    <p class="mut small">Inicio está siempre abierto. Mientras la inscripción esté cerrada, Mi draft tampoco se ve. Tú, con el PIN, lo ves todo y puedes inscribir jugadores de prueba.</p>
     <div class="row" id="showBox"></div>
   </div>
   <h3>Draft</h3>
@@ -172,7 +172,7 @@ form input[type=text]{width:100%}
     <div><label for="cGame">Juego</label><select id="cGame"><option value="fifa21">FIFA 21</option><option value="fc26">EA FC 26</option></select></div>
     <div><label for="cTurn">Segundos por turno (0 = sin límite)</label><input type="number" id="cTurn" min="0" max="600"></div>
     <div><label class="check" style="margin:0 0 10px"><input type="checkbox" id="cAuto"> Autoelección al acabar el tiempo</label></div>
-    <div class="row"><button class="btn" id="bOrder">Sortear orden y empezar</button><button id="bPause" hidden>Pausar reloj</button><button class="ghost sm" id="bLock"></button><button class="sm" id="bReset" style="border-color:var(--red);color:#ff8a8a" hidden>Reiniciar draft</button></div>
+    <div class="row"><button class="btn" id="bOrder">Sortear orden y empezar</button><button id="bPause" hidden>Pausar reloj</button><button class="ghost sm" id="bLock"></button><button class="ghost sm" id="bPrev">Ver como jugador</button><button class="sm" id="bReset" style="border-color:var(--red);color:#ff8a8a" hidden>Reiniciar draft</button><button class="sm" id="bWipe" style="border-color:var(--red);color:#ff8a8a">Empezar de cero</button></div>
   </div>
   <div id="turn"></div>
   <div class="panel" style="margin-top:16px">
@@ -400,12 +400,14 @@ tr.z1 td:first-child{box-shadow:inset 5px 0 var(--gold)}tr.z2 td:first-child{box
 <style>
 #modal,.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}
 #modal .panel,.modal .panel{max-width:420px;width:100%}
+#prevBar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:65;background:var(--red);color:#fff;border-radius:12px;padding:8px 10px 8px 16px;display:flex;gap:12px;align-items:center;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4);white-space:nowrap}#prevBar[hidden]{display:none}
 #newver{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:70;background:var(--gold);color:#1a1300;border-radius:12px;padding:8px 10px 8px 16px;display:flex;gap:12px;align-items:center;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)}#newver[hidden]{display:none}#newver .btn{background:#1a1300;color:var(--gold);border-color:#1a1300}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--deep);padding:10px 18px;border-radius:10px;font-weight:700;z-index:60;max-width:90vw}
 </style>
 <div id="modal" hidden><div class="panel"><p></p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="ghost" data-n>Cancelar</button><button class="btn-red" data-y>Sí, seguir</button></div></div></div>
 <div id="pinModal" class="modal" hidden><div class="panel"><h3 id="pinT">PIN de organizador</h3><p class="mut small" id="pinM">Esta acción es solo para el organizador.</p><input id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN" style="width:100%"><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="ghost" data-n>Cancelar</button><button class="btn" data-y>Entrar</button></div></div></div>
 <div id="toast" hidden></div>
+<div id="prevBar" hidden><span>Estás viendo la app como un jugador</span><button class="btn sm" id="prevOff">Volver a organizador</button></div>
 <div id="newver" hidden><span>Hay una versión nueva de la app.</span><button class="btn sm" onclick="location.reload()">Actualizar</button></div>
 
 <script src="vendor/supabase.js"></script>
@@ -425,7 +427,7 @@ const CARDS={
 const CLUBS=['Real Madrid','FC Barcelona','Atlético de Madrid','Athletic Club','Real Sociedad','Villarreal CF','Real Betis','Sevilla FC','Valencia CF','Girona FC','RC Celta','CA Osasuna','RCD Mallorca','Rayo Vallecano','Getafe CF','Deportivo Alavés','RCD Espanyol','Levante UD','Elche CF','Real Oviedo','Manchester City','Liverpool','Arsenal','Chelsea','Manchester United','Tottenham Hotspur','Newcastle United','Aston Villa','FC Bayern München','Borussia Dortmund','Bayer 04 Leverkusen','RB Leipzig','Paris Saint-Germain','Olympique de Marseille','AS Monaco','Inter','AC Milan','Juventus','Napoli','AS Roma','Atalanta','Lazio','SL Benfica','FC Porto','Sporting CP','Ajax','PSV','Feyenoord','Galatasaray','Fenerbahçe','Celtic','Al Nassr','Al Hilal','LA Galaxy'];
 
 const DEF={mode:'parejas',rounds:4,half:4,consoles:1,cards:true,fich:2,turnSec:30,auto:true,homePads:2,game:'fifa21',paused:false,draftAt:0,draftOrder:[],show:{}};
-const GATED=[['midraft','Mi draft',true],['tv','Pantalla TV',false],['torneo','Torneo',false],['clasificacion','Clasificación',false],['reglamento','Reglamento',true]];
+const GATED=[['inscripcion','Inscripción',false],['midraft','Mi draft',true],['tv','Pantalla TV',false],['torneo','Torneo',false],['clasificacion','Clasificación',false],['reglamento','Reglamento',true]];
 const S={players:{},matches:{},config:{},wish:{},picks:{}};
 const cfg=()=>({...DEF,...(S.config.main||{}),fich:14});
 const FORMS={'4-4-2':[['GK'],['LB','CB','CB','RB'],['LM','CM','CM','RM'],['ST','ST']],'4-3-3':[['GK'],['LB','CB','CB','RB'],['CM','CDM','CM'],['LW','ST','RW']],'4-2-3-1':[['GK'],['LB','CB','CB','RB'],['CDM','CDM'],['LM','CAM','RM'],['ST']],'4-1-2-1-2':[['GK'],['LB','CB','CB','RB'],['CDM'],['CM','CM'],['CAM'],['ST','ST']],'3-5-2':[['GK'],['CB','CB','CB'],['LM','CDM','CDM','RM'],['CAM'],['ST','ST']],'3-4-3':[['GK'],['CB','CB','CB'],['LM','CM','CM','RM'],['LW','ST','RW']],'5-3-2':[['GK'],['LWB','CB','CB','CB','RWB'],['CM','CM','CM'],['ST','ST']],'4-5-1':[['GK'],['LB','CB','CB','RB'],['LM','CM','CAM','CM','RM'],['ST']]};
@@ -458,7 +460,7 @@ let PIN=null,myPin=null;try{PIN=localStorage.getItem('castallaPin');myPin=localS
 function askPin(t='PIN de organizador',m='Esta acción es solo para el organizador.',ok='Entrar'){return new Promise(r=>{const o=$('#pinModal'),i=$('#pinIn');$('#pinT').textContent=t;$('#pinM').textContent=m;o.querySelector('[data-y]').textContent=ok;i.value='';o.hidden=false;setTimeout(()=>i.focus(),50);
   const done=v=>{o.hidden=true;r(v)};o.querySelector('[data-y]').onclick=()=>done(i.value.trim()||null);o.querySelector('[data-n]').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')done(i.value.trim()||null)}})}
 async function getPin(){
-  if(PIN)return PIN;if(!sb)return null;
+  if(PIN)return PIN;if(typeof savedPin!=='undefined'&&savedPin)return savedPin;if(!sb)return null;
   const p=await askPin();if(!p)return null;
   const {data,error}=await sb.rpc('admin_check',{p_pin:p});
   if(error||!data){toast('PIN incorrecto');return null}
@@ -681,11 +683,12 @@ function champion(){
 /* ---------- render ---------- */
 const VIEWS=['inicio','inscripcion','midraft','tv','draft','torneo','clasificacion','reglamento'];
 function canSeeCfg(v){const g=GATED.find(x=>x[0]===v),sh=cfg().show||{};return v in sh?!!sh[v]:g[2]}
-function canSee(v){if(PIN)return true;if(v==='draft')return false;const g=GATED.find(x=>x[0]===v);if(!g)return true;const sh=cfg().show||{};return v in sh?!!sh[v]:g[2]}
+function canSee(v){if(PIN)return true;if(v==='draft')return false;if(v==='midraft'&&!canSeeCfg('inscripcion'))return false;const g=GATED.find(x=>x[0]===v);if(!g)return true;const sh=cfg().show||{};return v in sh?!!sh[v]:g[2]}
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio',ok=canSee(v);
   VIEWS.forEach(x=>$('#v-'+x).hidden=!(x===v&&ok));
   $('#v-locked').hidden=ok;$('#lockOrg').hidden=v!=='draft';$('#lockMsg').hidden=v==='draft';
+  {const regC=!canSeeCfg('inscripcion');$('#lockT').textContent=regC?'Muy pronto':'Todavía no';$('#lockP').textContent=regC?'Las inscripciones abren muy pronto. Mientras tanto, echa un vistazo al reglamento.':'Esta sección se abrirá cuando el organizador lo diga. Mientras tanto, apúntate y prepara tu plantilla.'}
   document.querySelectorAll('#nav a').forEach(a=>{const h=a.getAttribute('href').slice(1);a.toggleAttribute('aria-current',h===v);a.hidden=h==='draft'?!PIN:!canSee(h)});
   document.body.classList.toggle('tvmode',v==='tv'&&ok);
 }
@@ -711,7 +714,7 @@ function render(){
      <div class=\"field\"><div class=\"flabel\">¿Cuántos mandos traes?</div><div class=\"pads\"><button class=\"ghost\" data-act=\"pad\" data-d=\"-1\" data-p=\"${esc(me)}\" aria-label=\"Un mando menos\">−</button><b class=\"padn\">${pads(mp)}</b><button class=\"ghost\" data-act=\"pad\" data-d=\"1\" data-p=\"${esc(me)}\" aria-label=\"Un mando más\">+</button></div></div>
      <p class=\"small mut\">Los cambios se guardan al momento.</p><div class="row">${canSee('midraft')?'<a href="#midraft"><button class="btn">'+(mp.team?'Ir a mi plantilla':'Elegir club y preparar plantilla')+'</button></a>':''}<button class="ghost sm" data-act="iamnot">No soy ${esc(mp.name)}</button>${PIN?'<button class="ghost sm" data-act="joinother">Inscribir a otra persona</button>':''}</div>`}
   $('#showBox').innerHTML=GATED.map(([k,l])=>`<label class="check" style="margin:0 16px 0 0"><input type="checkbox" data-act="show" data-k="${k}" ${canSeeCfg(k)?'checked':''}> ${l}</label>`).join('');
-  const meOk=me&&S.players[me];$('#ctaJoin').hidden=!!meOk;$('#ctaPrep').hidden=!meOk||!canSee('midraft');
+  const meOk=me&&S.players[me];$('#ctaJoin').hidden=!!meOk||!canSee('inscripcion');$('#ctaSoon').hidden=!!meOk||canSee('inscripcion');$('#ctaPrep').hidden=!meOk||!canSee('midraft');
   $('#hFormat').textContent=c.mode==='parejas'?'Parejas rotativas':'Individual';
   $('#hStats').innerHTML=[[ps.length,'inscritos'],[piz,'pizzas'],[keb,'kebabs'],[man,'mandos']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 
@@ -721,7 +724,7 @@ function render(){
   $('#plist').innerHTML=ps.length?ps.map(p=>`<li><span class="nm">${esc(p.name)}${p.id===me?' <span class="tag t-kebab">Tú</span>':''}${p.nota?` <span class="mut small">· ${esc(p.nota)}</span>`:''}</span>
     ${PIN?`<button class="sm tag ${p.food==='pizza'?'t-pizza':'t-kebab'}" data-act="food" data-p="${esc(p.id)}" title="Cambiar comida">${p.food==='pizza'?'Pizza':'Kebab'}</button>`:`<span class="tag ${p.food==='pizza'?'t-pizza':'t-kebab'}">${p.food==='pizza'?'Pizza':'Kebab'}</span>`}
     ${PIN?`<span class="pads"><button class="sm ghost" data-act="pad" data-d="-1" data-p="${esc(p.id)}" aria-label="Un mando menos">−</button><span class="tag t-club">${pads(p)} mando${pads(p)===1?'':'s'}</span><button class="sm ghost" data-act="pad" data-d="1" data-p="${esc(p.id)}" aria-label="Un mando más">+</button></span>`:pads(p)?`<span class="tag t-club">${pads(p)} mando${pads(p)===1?'':'s'}</span>`:''}${p.team?`<span class="tag t-club">${esc(p.team)}</span>`:''}
-    ${PIN?`<button class="ghost sm" data-act="newpin" data-p="${esc(p.id)}">Nuevo PIN</button><button class="ghost sm" data-act="delp" data-p="${esc(p.id)}" aria-label="Borrar a ${esc(p.name)}">Borrar</button>`:''}</li>`).join(''):'<li class="mut">Todavía no hay nadie. ¡Sé el primero!</li>';
+    ${PIN?`<button class="ghost sm" data-act="actas" data-p="${esc(p.id)}">Actuar como</button><button class="ghost sm" data-act="newpin" data-p="${esc(p.id)}">Nuevo PIN</button><button class="ghost sm" data-act="delp" data-p="${esc(p.id)}" aria-label="Borrar a ${esc(p.name)}">Borrar</button>`:''}</li>`).join(''):'<li class="mut">Todavía no hay nadie. ¡Sé el primero!</li>';
   const simP=Math.min(Math.floor(man/4),c.consoles),simI=Math.min(Math.floor(man/2),c.consoles);
   $('#recom').innerHTML=`Con <b>${man}</b> mandos y <b>${c.consoles}</b> consola(s): <b>${simP}</b> partido(s) a la vez por parejas o <b>${simI}</b> en individual. `+
     (ps.length>=4&&simP>=1?'<b>Recomendado: parejas rotativas</b>: con una sola consola juegan 4 a la vez y el torneo cunde el doble.':ps.length>=2?'<b>Con menos de 4 mandos, toca individual.</b>':'');
@@ -874,7 +877,7 @@ function renderDraft(c,ps){
 const wishCount=pid=>{const w=wishOf(pid);return w.clubs.length+w.pl.length+w.man.length};
 
 /* ---------- Mi draft (móvil) ---------- */
-let me=null,actAs=null,wasMyTurn=false,clubEdit=false,joinOther=false,loginOpen=false;
+let actFrom='#draft',me=null,actAs=null,wasMyTurn=false,clubEdit=false,joinOther=false,loginOpen=false;
 try{me=localStorage.getItem('castallaMe');if(!myPin)me=null}catch(e){}
 const acting=()=>actAs||me;
 function renderMi(c,ps){
@@ -1192,6 +1195,22 @@ $('#bOrder').addEventListener('click',async()=>{
   {const ids=ps.map(p=>p.id),c0=cfg(),first=shuffle(ids),blocks=[first];for(let i=1;i<Math.ceil(c0.fich/2);i++)blocks.push(shuffle(ids));setCfg({draftOrder:first,blocks,draftAt:Date.now(),paused:false})}
 });
 $('#bLock').addEventListener('click',()=>PIN?forgetPin():getPin());
+let savedPin=null;
+$('#bPrev').addEventListener('click',async()=>{if(!(await getPin()))return;savedPin=PIN;PIN=null;actAs=null;$('#prevBar').hidden=false;location.hash='#inicio';render();toast('Vista de jugador: así lo ve todo el mundo')});
+$('#prevOff').addEventListener('click',()=>{PIN=savedPin;savedPin=null;$('#prevBar').hidden=true;location.hash='#draft';render()});
+$('#bWipe').addEventListener('click',async()=>{
+  if(!(await getPin()))return;
+  const np=players().length,nm2=matches().length;
+  if(!(await ask(`¿Empezar de cero? Se borrarán los ${np} inscritos (con sus PIN, clubes y plantillas), el draft y los ${nm2} partidos. Los ajustes se mantienen. No se puede deshacer.`)))return;
+  if(!(await ask('¿Seguro? Esto es para borrar las pruebas antes de abrir la inscripción de verdad.')))return;
+  toast('Borrando…');
+  await setCfg({draftOrder:[],blocks:[],draftAt:0,paused:false});
+  for(const id of Object.keys(S.matches))await del('matches',id);
+  for(const id of Object.keys(S.picks))await del('picks',id);
+  for(const id of Object.keys(S.wish))await del('wish',id);
+  for(const id of Object.keys(S.players))await del('players',id);
+  logoutMe();toast('Todo borrado: listo para empezar');
+});
 $('#bReset').addEventListener('click',async()=>{
   if(!(await getPin()))return;
   const ps=players(),nf=ps.reduce((n,p)=>n+(p.fich||[]).length,0),nm2=matches().length;
@@ -1256,8 +1275,8 @@ document.addEventListener('click',async e=>{
   if(act==='iam'){await loginAs(pid)}
   if(act==='newpin'){const pn=await getPin();if(!pn)return;const n=await askPin('Nuevo PIN para '+P(pid).name,'4 cifras. Díselo al jugador.','Guardar');if(!n)return;if(!/^\d{4}$/.test(n)){toast('Tienen que ser 4 cifras');return}const {error}=await sb.rpc('admin_set_player_pin',{p_pin:pn,p_id:pid,p_new:n});toast(error?'No se ha podido cambiar':'PIN cambiado')}
   if(act==='iamnot'){logoutMe()}
-  if(act==='actas'){if(!(await getPin()))return;actAs=pid;wasMyTurn=false;location.hash='#midraft';render()}
-  if(act==='actoff'){actAs=null;location.hash='#draft';render()}
+  if(act==='actas'){if(!(await getPin()))return;actFrom=location.hash||'#draft';actAs=pid;wasMyTurn=false;location.hash='#midraft';render()}
+  if(act==='actoff'){actAs=null;location.hash=actFrom||'#draft';render()}
   if(act==='pin'){await getPin()}
   if(act==='show'){const k=b.dataset.k,on=b.checked;if(!(await setCfg({show:{...(cfg().show||{}),[k]:on}})))render();else toast((GATED.find(x=>x[0]===k)||[])[1]+(on?' abierta':' oculta')+' para los jugadores')}
   if(act==='wish'||act==='unwish'){
@@ -1313,7 +1332,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221125316';
+const APPV='20261221132650';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
