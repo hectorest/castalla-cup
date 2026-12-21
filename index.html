@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Castalla Cup · Cena de Navidad</title>
-<meta name="claude:search" content="App para organizar una cena de equipo con torneo de FIFA 21 o EA FC 26. Los jugadores se inscriben eligiendo pizza o kebab, hacen un draft en directo con pantalla para la tele y el móvil (clubes, fichajes por posición y cartas especiales), juegan una liga individual (sistema suizo) o por parejas rotativas y siguen la clasificación en directo. Incluye el reglamento completo. Estética navideña azul noche, rojo y amarillo.">
+<meta name="claude:search" content="App para organizar una cena de equipo con torneo de FIFA 21, EA FC 26 o EA FC 27. Los jugadores se inscriben eligiendo pizza o kebab, hacen un draft en directo con pantalla para la tele y el móvil (clubes, fichajes por posición y cartas especiales), juegan una liga individual (sistema suizo) o por parejas rotativas y siguen la clasificación en directo. Incluye el reglamento completo. Estética navideña azul noche, rojo y amarillo.">
 <meta name="description" content="Cena de Navidad del CF Castalla Juvenil con torneo de FIFA: inscripción, draft en directo y liga como la Champions.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Castalla Cup">
@@ -187,7 +187,7 @@ form input[type=text]{width:100%}
   <h3>Draft</h3>
   <p class="mut">El club base se elige antes, desde Mi draft. En directo: 14 rondas en serpiente para fichar 11 titulares y 3 suplentes y, al final, las cartas en orden inverso. Pon la <a href="#tv" style="color:var(--gold)">Pantalla TV</a> en la tele y que cada uno abra <a href="#midraft" style="color:var(--gold)">Mi draft</a> en su móvil.</p>
   <div class="panel cfg">
-    <div><label for="cGame">Juego</label><select id="cGame"><option value="fifa21">FIFA 21</option><option value="fc26">EA FC 26</option></select></div>
+    <div><label for="cGame">Juego</label><select id="cGame"><option value="fifa21">FIFA 21</option><option value="fc26">EA FC 26</option><option value="fc27">EA FC 27</option></select></div>
     <div><label for="cTurn">Segundos por turno (0 = sin límite)</label><input type="number" id="cTurn" min="0" max="600"></div>
     <div><label class="check" style="margin:0 0 10px"><input type="checkbox" id="cAuto"> Autoelección al acabar el tiempo</label></div>
     <div class="row"><button class="btn" id="bOrder">Sortear orden y empezar</button><button id="bPause" hidden>Pausar reloj</button><button class="ghost sm" id="bLock"></button><button class="ghost sm" id="bPrev">Ver como jugador</button><button class="sm" id="bReset" style="border-color:var(--red);color:#ff8a8a" hidden>Reiniciar draft</button><button class="sm" id="bWipe" style="border-color:var(--red);color:#ff8a8a">Empezar de cero</button></div>
@@ -790,7 +790,7 @@ function draftState(c){
   if(!q.length)return{phase:'done',ord,q};
   return{phase:q[0].ph,r:q[0].r,cur:q[0].pid,ord,q};
 }
-const GAMES={fifa21:{n:'FIFA 21',f:'players.json'},fc26:{n:'EA FC 26',f:'players_fc26.json'}};
+const GAMES={fifa21:{n:'FIFA 21',f:'players.json'},fc26:{n:'EA FC 26',f:'players_fc26.json'},fc27:{n:'EA FC 27',f:'players_fc27.json'}};
 const gkey=()=>GAMES[cfg().game]?cfg().game:'fifa21',gname=()=>GAMES[gkey()].n;
 const PHL={club:'club base',fich:'fichaje',card:'carta'};
 function turnStart(c){return Math.max(c.draftAt||0,...Object.values(S.picks).map(x=>x.at||0))}
@@ -1350,7 +1350,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221140747';
+const APPV='20261221211205';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
