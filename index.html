@@ -289,6 +289,7 @@ body.tvmode main{max-width:none;padding:2vw 3vw}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 .next{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;font-size:clamp(16px,1.4vw,22px)}
 .next span{background:var(--card);border-radius:10px;padding:6px 14px}
+.blk{flex-basis:100%;font-size:clamp(15px,1.3vw,20px);margin-bottom:6px}.blk b{background:none;margin-right:12px;font-weight:700}
 .tvboard{display:grid;gap:8px}
 .tvp{background:var(--card);border-radius:14px;padding:10px 14px;border:2px solid transparent}
 .tvp.cur{border-color:var(--gold)}
@@ -468,7 +469,9 @@ function setMe(pid,n){me=pid;myPin=n;actAs=null;loginOpen=false;try{localStorage
 function forgetPin(){PIN=null;try{localStorage.removeItem('castallaPin')}catch(e){}render()}
 function failWrite(e){console.warn(e);const m=e&&e.message||'';if(/PIN de jugador/.test(m)){logoutMe();toast('Tu PIN no es válido: vuelve a entrar')}else if(/PIN/.test(m)){forgetPin();toast('PIN incorrecto')}else if(/modificar/.test(m)){toast('Solo puedes cambiar tus propios datos')}else if(/club|draft/i.test(m)){toast(m)}else toast('No se ha podido guardar. Revisa la conexión.');load()}
 const isAdminPut=(col,id)=>col==='config'||(col==='matches'&&!S.matches[id]);
-async function put(col,id,data){
+let pending=0,lastWrite=0;
+async function put(col,id,data){pending++;try{return await put2(col,id,data)}finally{pending--;lastWrite=Date.now()}}
+async function put2(col,id,data){
   if(!sb){toast('Sin conexión con la base de datos');return false}
   const personal=col==='players'||col==='wish'||col==='picks';
   const owner=col==='picks'?data.pid:id;
@@ -483,7 +486,8 @@ async function put(col,id,data){
   if(r.error){failWrite(r.error);return false}
   return true;
 }
-async function del(col,id){
+async function del(col,id){pending++;try{return await del2(col,id)}finally{pending--;lastWrite=Date.now()}}
+async function del2(col,id){
   if(!sb)return false;const pin=await getPin();if(!pin)return false;
   const o={...S[col]};delete o[id];S[col]=o;render();
   const r=await sb.rpc('admin_del',{p_pin:pin,p_col:col,p_id:id});
@@ -493,7 +497,9 @@ async function del(col,id){
 const setCfg=p=>put('config','main',{...cfg(),...p});
 async function load(){
   if(!sb)return;
+  const t0=Date.now();if(pending)return;
   const {data,error}=await sb.from('docs').select('col,id,data').limit(5000);
+  if(pending||lastWrite>=t0)return;
   if(error){console.warn(error);$('#sync').textContent='Sin conexión';return}
   const N={};COLS.forEach(c=>N[c]={});
   data.forEach(x=>{if(N[x.col])N[x.col][x.id]=x.data});
@@ -563,7 +569,7 @@ function history(list){
   }
   return {part,opp,byes,fp,k};
 }
-function pots(ids){const ord=draftOrder().filter(i=>ids.includes(i)),o={};ord.forEach((id,i)=>o[id]=Math.floor(i*4/ord.length));return o}
+function pots(ids){const avg=id=>{const f=P(id).fich||[];return f.length?f.reduce((n,x)=>n+(x.o||0),0)/f.length:0};const ord=[...ids].sort((a,b)=>avg(b)-avg(a)),o={};ord.forEach((id,i)=>o[id]=Math.floor(i*4/ord.length));return o}
 function pickBy(ids,cnt,n){return shuffle(ids).sort((a,b)=>(cnt[a]||0)-(cnt[b]||0)).slice(0,n)}
 function layout(n,c){
   if(c.mode==='parejas'){const solo=c.consoles>1&&n%4>=2?2:0;return{bye:n%4-solo,solo,groups:Math.floor(n/4)}}
@@ -730,10 +736,11 @@ fetch('players.json').then(r=>r.json()).then(d=>{
 const clubO=n=>FD&&FD.clubOva.get(norm(n))||0;
 
 /* ---------- estado del draft ---------- */
+function blockOrd(c,b){const ids=players().map(p=>p.id),base=(c.blocks&&c.blocks[b])||c.draftOrder||[];const o=base.filter(i=>ids.includes(i));ids.forEach(i=>{if(!o.includes(i))o.push(i)});return o}
 function seq(c){
-  const ord=draftOrder(),out=[];
-  for(let r=0;r<c.fich;r++)(r%2?[...ord].reverse():ord).forEach(id=>out.push({pid:id,ph:'fich',r:r+1}));
-  if(c.cards)[...ord].reverse().forEach(id=>out.push({pid:id,ph:'card',r:0}));
+  const out=[];
+  for(let r=0;r<c.fich;r++){const b=Math.floor(r/2),o=blockOrd(c,b);(r%2?[...o].reverse():o).forEach(id=>out.push({pid:id,ph:'fich',r:r+1,b}))}
+  if(c.cards)[...blockOrd(c,0)].reverse().forEach(id=>out.push({pid:id,ph:'card',r:0,b:99}));
   return out;
 }
 const filled=s=>{const p=P(s.pid);return s.ph==='club'?!!p.team:s.ph==='fich'?(p.fich||[]).length>=s.r:!!p.card};
@@ -835,7 +842,7 @@ function renderDraft(c,ps){
      <div class="row" style="margin-top:12px"><button class="btn" data-act="actas" data-p="${esc(cur)}">Elegir por ${nm(cur)}</button></div></div>`;
   else h='<div class="turn"><div class="who">Draft terminado</div><p>Ahora toca meter los fichajes en el FIFA con la hoja de abajo. Después, a la pestaña Torneo.</p><a href="#torneo"><button class="btn">Ir al torneo</button></a></div>';
   const tEl=$('#turn');if(tEl.dataset.h!==h){tEl.innerHTML=h;tEl.dataset.h=h;tick()}
-  $('#board').innerHTML=ps.length?st.ord.map(i=>{const p=P(i);return `<li class="${i===cur?'cur':''}"><span><b>${esc(p.name)}</b> <span class="small mut">${wishCount(i)} en su lista</span></span>
+  $('#board').innerHTML=ps.length?(st.q&&st.q.length&&st.q[0].b!==99?blockOrd(c,st.q[0].b):st.ord).map(i=>{const p=P(i);return `<li class="${i===cur?'cur':''}"><span><b>${esc(p.name)}</b> <span class="small mut">${wishCount(i)} en su lista</span></span>
     <span class="picks">${p.team?`<span class="tag t-club">${esc(p.team)}</span>`:''}${(p.fich||[]).map(f=>`<span class="tag t-pizza">${esc(f.n)}</span>`).join('')}${p.card&&CARDS[p.card]?`<span class="tag t-kebab">${CARDS[p.card].n}</span>`:''}
     ${p.team?`<button class="ghost sm" data-act="unpick" data-p="${esc(i)}">Deshacer</button>`:''}</span></li>`}).join(''):'';
   const all=ps.filter(p=>p.team&&(p.fich||[]).length);
@@ -862,11 +869,11 @@ function renderMi(c,ps){
   const st=draftState(c),mine=st.cur===pid,p=P(pid);
   if(mine&&!wasMyTurn){if(!actAs)try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}curSlot=null}
   wasMyTurn=mine;
-  const pos=st.q?st.q.findIndex(x=>x.pid===pid):-1;
+  const pos0=st.q?st.q.findIndex(x=>x.pid===pid):-1,pos=pos0>=0&&st.q[pos0].b===st.q[0].b?pos0:pos0<0?-1:-2;
   $('#myBanner').innerHTML=st.phase==='off'?`<div class="banner small">El draft de jugadores es <b>en directo el día de la cena</b>. Antes, elige tu club base y prepara tu plantilla de preferencias: cuando te toque, elegirás en un toque entre los que sigan libres. Tus compañeros no ven tu lista.</div>`
     :st.phase==='done'?`<div class="banner"><b>Draft terminado.</b> ¡A jugar!</div>`
     :mine?`<div class="banner go"><b class="big">¡Te toca!</b>${st.phase==='card'?'Elige tu carta':'Toca un hueco libre y ficha'} · <span data-timer></span></div>`
-    :`<div class="banner">Le toca a <b>${nm(st.cur)}</b> (${PHL[st.phase]}). ${pos>0?`Tú eliges dentro de <b>${pos}</b> turno${pos>1?'s':''}.`:pos<0?'Ya has hecho todas tus elecciones.':''} <span class="mut small" data-timer></span></div>`;
+    :`<div class="banner">Le toca a <b>${nm(st.cur)}</b> (${PHL[st.phase]}). ${pos>0?`Tú eliges dentro de <b>${pos}</b> turno${pos>1?'s':''}.`:pos===-2?'Tu próximo turno depende del siguiente sorteo.':pos<0?'Ya has hecho todas tus elecciones.':''} <span class="mut small" data-timer></span></div>`;
   const fs=$('#myForm');if(!fs.options.length)fs.innerHTML=Object.keys(FORMS).map(k=>`<option>${k}</option>`).join('');
   setVal('#myForm',formOf(pid));fs.disabled=(p.fich||[]).length>0;fs.title=fs.disabled?'La formación queda fijada al hacer tu primer fichaje':'';
   migrateWish(pid);
@@ -957,7 +964,10 @@ function renderTV(c,ps){
   }else{
     $('#tvRound').textContent=(st.phase==='fich'?`RONDA ${st.r} DE ${c.fich}`:'ÚLTIMA RONDA · CARTAS')+(c.paused?' · PAUSA':'');
     $('#tvWho').textContent='Le toca a '+P(st.cur).name;
-    $('#tvNext').innerHTML=st.q.slice(1,6).length?'<span style="background:none;padding-left:0" class="mut">Después:</span>'+st.q.slice(1,6).map(x=>`<span>${nm(x.pid)}</span>`).join(''):'';
+    const b0=st.q[0].b,nx=st.q.slice(1).filter(x=>x.b===b0).slice(0,5),more=st.q.slice(1).some(x=>x.b!==b0);
+    const bo=st.phase==='fich'?blockOrd(c,b0):null;
+    $('#tvNext').innerHTML=(bo?`<div class="blk"><span class="mut">Sorteo ${b0+1} de ${Math.ceil(c.fich/2)} · rondas ${b0*2+1} y ${b0*2+2}:</span> ${bo.map((i,k)=>`<b>${k+1}. ${nm(i)}</b>`).join(' ')}</div>`:'')+
+      (nx.length||more?'<span style="background:none;padding-left:0" class="mut">Después:</span>'+nx.map(x=>`<span>${nm(x.pid)}</span>`).join('')+(nx.length<5&&more?'<span style="background:var(--red)">Nuevo sorteo</span>':''):'');
   }
   const lp=picks[0];
   if(st.phase!=='off'&&lp&&lp.id!==lastReveal){
@@ -1084,17 +1094,17 @@ function renderRules(c){
   const h=`
   <p class="mut">Configuración actual: <b>${par?'parejas rotativas':'individual'}</b> · liga única de ${c.rounds} jornadas · ${c.fich} fichaje(s) por jugador · partes de ${c.half} minutos · cartas ${c.cards?'activadas':'desactivadas'} · FIFA 21 · ${c.consoles} consola(s).</p>
   <h3>1. El draft</h3>
-  <ol><li>El día de la cena, la app sortea el orden del draft. Ese orden también sirve para hacer los bombos de la fase liga.</li>
+  <ol><li>El día de la cena, el organizador pulsa «Sortear orden y empezar» y la app hace todos los sorteos del draft (uno por cada pareja de rondas), que se van desvelando en la tele.</li>
   <li><b>Cómo se elige:</b> el turno sale en la Pantalla TV. Cada uno elige desde su móvil, en Mi draft, donde puede preparar antes una lista de clubes y de jugadores por posición. Hay ${c.turnSec?c.turnSec+' segundos por turno':'tiempo libre por turno'}${c.turnSec&&c.auto?': si se acaba, la app elige el mejor libre de tu lista (o, si no queda ninguno, el mejor libre del juego)':''}.</li>
   <li><b>Antes del torneo, el club base:</b> cada jugador reserva un club de FIFA 21 en Mi draft (solo clubes, nada de selecciones). El primero que lo reserva se lo queda, y se puede cambiar hasta que empiece el draft. Pone la equipación y el estadio; sus futbolistas no cuentan si no los fichas.</li>
-  <li><b>En directo, 14 rondas de fichajes:</b> en serpiente (la ronda 1 en el orden sorteado, la 2 al revés, y así). Cada uno ficha <b>14 futbolistas: 11 titulares y 3 suplentes</b>, de cualquier club de FIFA 21. Un jugador fichado ya no lo puede coger nadie más.</li>
+  <li><b>En directo, 14 rondas de fichajes, de dos en dos:</b> antes de cada pareja de rondas (1-2, 3-4, 5-6…) hay un sorteo nuevo. La primera ronda de la pareja va en ese orden y la segunda al revés, así nadie se queda siempre en el mismo sitio y todos suman lo mismo. Cada uno ficha <b>14 futbolistas: 11 titulares y 3 suplentes</b>, de cualquier club de FIFA 21. Un jugador fichado ya no lo puede coger nadie más.</li>
   <li><b>Formación y puestos:</b> cada uno elige su formación antes de su primer fichaje (4-4-2, 4-3-3, 4-2-3-1, 3-5-2…). Cada fichaje va a un puesto exacto del once (POR, LI, DFC, LD, MCD, MC, MCO, MI, MD, EI, ED, DC) o a uno de los 3 huecos del banquillo, y cada puesto solo admite un jugador.</li>
-  ${c.cards?`<li><b>Ronda final, cartas:</b> en orden inverso al sorteado. Cada jugador se lleva una carta de un solo uso, que tiene que anunciar <b>antes</b> de empezar el partido.</li>`:''}</ol>
+  ${c.cards?`<li><b>Ronda final, cartas:</b> en orden inverso al primer sorteo. Cada jugador se lleva una carta de un solo uso, que tiene que anunciar <b>antes</b> de empezar el partido.</li>`:''}</ol>
   ${c.cards?`<div class="ctable">${Object.entries(CARDS).filter(([k])=>par||k!=='mando').map(([k,v])=>`<div><b>${v.n}</b> · ${v.d}</div>`).join('')}</div>`:''}
   ${c.fich?`<p>Al terminar el draft, el organizador hace los traspasos en el FIFA (Personalizar → Editar equipos → Traspasar jugadores) siguiendo la hoja de fichajes de la app. En cada partido solo pueden jugar tus 14 fichados: los 11 titulares de inicio y los 3 suplentes en el banquillo. Los demás futbolistas del club base no pueden salir al campo.</p>`:''}
   <h3>2. Fase liga (como la Champions)</h3>
   <ul><li>Una única clasificación para todos. No es un todos contra todos: el calendario completo de las ${c.rounds} jornadas se sortea de una vez al acabar el draft.</li>
-  <li>Los jugadores se reparten en 4 bombos según el orden del draft, y el sorteo hace que cada uno se cruce con rivales de bombos distintos.</li>
+  <li>Los jugadores se reparten en 4 bombos según la media de su plantilla, y el sorteo hace que cada uno se cruce con rivales de bombos distintos.</li>
   ${par?`<li><b>Parejas rotativas:</b> en cada partido juegas con un compañero distinto. El sorteo evita repetir compañero y rival, y junta a jugadores de bombos altos con otros de bombos bajos para que las parejas estén equilibradas.</li>
   <li><b>Club del partido:</b> la pareja juega con el club base de uno de los dos, a elegir entre ambos. Si no hay acuerdo, se sortea con el botón de la app.</li>
   <li>Los dos miembros de la pareja suman los mismos puntos y la misma diferencia de goles.</li>`:`<li>Partidos 1 contra 1, cada uno con su club base.</li>`}
@@ -1144,7 +1154,7 @@ $('#bOrder').addEventListener('click',async()=>{
   const sin=ps.filter(p=>!p.team);
   if(sin.length&&!(await ask(sin.map(p=>p.name).join(', ')+(sin.length>1?' no tienen':' no tiene')+' club base. Puedes elegírselo con «Elegir por…». ¿Empezar el draft igualmente?')))return;
   if((cfg().draftOrder||[]).length&&!(await ask('¿Volver a sortear el orden? Las elecciones hechas se mantienen.')))return;
-  setCfg({draftOrder:shuffle(ps.map(p=>p.id)),draftAt:Date.now(),paused:false});
+  {const ids=ps.map(p=>p.id),c0=cfg(),first=shuffle(ids),blocks=[first];for(let i=1;i<Math.ceil(c0.fich/2);i++)blocks.push(shuffle(ids));setCfg({draftOrder:first,blocks,draftAt:Date.now(),paused:false})}
 });
 $('#bLock').addEventListener('click',()=>PIN?forgetPin():getPin());
 $('#bPause').addEventListener('click',()=>{const c=cfg();setCfg(c.paused?{paused:false,draftAt:Date.now()}:{paused:true})});
