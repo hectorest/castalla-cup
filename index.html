@@ -249,10 +249,10 @@ details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(-
       <div id="clubSearch"><div class="search"><input id="cq" type="search" placeholder="Busca tu club (Betis, Liverpool…)" autocomplete="off" aria-label="Buscar club"></div><ul class="items" id="cres"></ul></div>
     </div>
     <div id="plSection">
-    <div class="steph"><div class="stepn">2</div><h3>Tu plantilla de preferencias</h3></div>
+    <div class="steph" id="plHead"><div class="stepn">2</div><h3>Tu plantilla de preferencias</h3></div>
     <div id="cardPick"></div>
     <div class="panel">
-      <div class="row" style="justify-content:space-between"><div class="small mut">11 titulares + 3 suplentes</div><label class="small">Formación <select id="myForm" aria-label="Formación"></select></label></div>
+      <div class="row" style="justify-content:space-between"><div class="small mut" id="plSub">11 titulares + 3 suplentes</div><label class="small">Formación <select id="myForm" aria-label="Formación"></select></label></div>
       <p class="small mut" id="plHelp" style="margin:8px 0 0"></p>
       <div id="myPitch"></div>
       <div id="slotEd" hidden>
@@ -887,6 +887,9 @@ function renderMi(c,ps){
   setVal('#myForm',formOf(pid));fs.disabled=(p.fich||[]).length>0;fs.title=fs.disabled?'La formación queda fijada al hacer tu primer fichaje':'';
   migrateWish(pid);
   renderClubStep(pid,st);
+  {const live=st.phase!=='off';$('#clubStep').hidden=live&&!!p.team;
+   $('#plHead').innerHTML=live?'<h3>Tu plantilla</h3>':'<div class="stepn">2</div><h3>Tu plantilla de preferencias</h3>';
+   $('#plSub').innerHTML=(live&&p.team?`<b style="color:var(--ink)">${esc(p.team)}</b> · `:'')+'11 titulares + 3 suplentes';}
   const showPl=!!p.team||st.phase!=='off'||!!actAs;$('#plSection').hidden=!showPl;
   const canFich=mine&&st.phase==='fich';
   if(canFich&&(!curSlot||filledSlots(pid)[curSlot])){const w=wishOf(pid),T=taken(),em=emptySlots(pid);const s2=em.find(e=>(w.slots[e.id]||[]).some(id=>{const x=itemFromId(id,pid);return x&&fichStatus(x,pid,T).ok}))||em[0];curSlot=s2?s2.id:null}
@@ -1270,7 +1273,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221123157';
+const APPV='20261221123412';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
