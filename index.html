@@ -461,7 +461,9 @@ const EQ={GK:['GK'],LB:['LB','LWB'],RB:['RB','RWB'],LWB:['LWB','LB'],RWB:['RWB',
 const fits=(x,pos)=>pos==='SUP'||(x.ps||[x.pos]).some(q=>(EQ[pos]||[pos]).includes(q));
 function slotsOf(pid){const rows=FORMS[formOf(pid)].map(r=>r.map(pos=>({pos}))),n={};rows.flat().forEach(x=>{n[x.pos]=(n[x.pos]||0)+1;x.id=x.pos+n[x.pos]});
   const bench=[1,2,3].map(i=>({id:'S'+i,pos:'SUP'}));return{rows,bench,all:[...rows.flat(),...bench]}}
-const slotPos=(pid,id)=>(slotsOf(pid).all.find(x=>x.id===id)||{}).pos;
+const slotPos=(pid,id)=>id==='SUP'?'SUP':(slotsOf(pid).all.find(x=>x.id===id)||{}).pos;
+const wkey=id=>/^S\d$/.test(id)||id==='SUP'?'SUP':id;
+const wlist=(w,id)=>w.slots[wkey(id)]||[];
 const BENCH=3,LINES=['POR','DEF','MED','DEL'];
 const formOf=pid=>FORMS[P(pid).form]?P(pid).form:'4-4-2';
 function filledSlots(pid){
@@ -835,7 +837,7 @@ async function doPick2(pid,kind,x){
     await put('picks',uid(),{pid,kind,v:x.n,o:x.o||clubO(x.n),at:Date.now()});
   }else if(kind==='fich'){
     const s2=fichStatus(x,pid,T);if(!s2.ok){toast(s2.t);return false}
-    const sid=x.slotId||(emptySlots(pid)[0]||{}).id,spos=slotPos(pid,sid);
+    const sid=x.slotId==='SUP'?(emptySlots(pid).find(e=>e.pos==='SUP')||{}).id:(x.slotId||(emptySlots(pid)[0]||{}).id),spos=slotPos(pid,sid);
     if(!sid||filledSlots(pid)[sid]){toast('Ese hueco ya está ocupado');return false}
     const id=x.id.startsWith('m:')?'':x.id;
     await put('players',pid,{...p,form:formOf(pid),fich:[...(p.fich||[]),{id,n:x.n,from:x.club,o:x.o||0,pos:x.pos||'',g:x.g,slot:sid,spos,ok:false}]});
@@ -851,7 +853,7 @@ function bestAuto(pid,kind){
   if(kind==='club')return w.clubs.map(n=>({n,o:clubO(n)})).filter(x=>clubStatus(x.n,T).ok).sort((a,b)=>b.o-a.o)[0]||(FD&&FD.cl.find(x=>clubStatus(x.n,T).ok))||null;
   if(kind==='fich'){
     const em=emptySlots(pid),xi=em.filter(e=>e.pos!=='SUP'),use=xi.length?xi:em;
-    const cands=use.map(e=>{const x=(w.slots[e.id]||[]).map(id=>itemFromId(id,pid)).find(x=>x&&fichStatus(x,pid,T).ok);return x?{...x,slotId:e.id}:null}).filter(Boolean).sort((a,b)=>(b.o||0)-(a.o||0));
+    const cands=use.map(e=>{const x=wlist(w,e.id).map(id=>itemFromId(id,pid)).find(x=>x&&fichStatus(x,pid,T).ok);return x?{...x,slotId:e.id}:null}).filter(Boolean).sort((a,b)=>(b.o||0)-(a.o||0));
     if(cands.length)return cands[0];
     if(!FD||!use.length)return null;
     for(const e of use){const x=FD.pl.find(x=>fits(x,e.pos)&&fichStatus(x,pid,T).ok);if(x)return{...x,slotId:e.id}}
@@ -919,7 +921,7 @@ function renderFree(){
     const clubs=Object.keys(by).sort((a,b)=>by[b].length-by[a].length||a.localeCompare(b));
     $('#freeList').innerHTML=clubs.map(c=>{const items=by[c].sort((a,b)=>(b.x.o||0)-(a.x.o||0)).map(item).join('');const left=by[c].filter(e=>!(e.id&&F.has(e.id))).length;return items?`<h4 style="margin:16px 0 4px;font:800 24px 'Barlow Condensed',sans-serif">${esc(c)} <span class="mut small">· ${left?left+' por liberar':'todo liberado'}</span></h4><ul class="items">${items}</ul>`:''}).join('')||'<p class="mut small">Todo liberado.</p>';
   }else{
-    $('#freeList').innerHTML=players().map(p=>{const w=wishOf(p.id),sl=slotsOf(p.id).all;const rows=sl.map(e=>{const l=(w.slots[e.id]||[]).map(id=>itemFromId(id,p.id)).filter(Boolean);return l.length?`<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)"><b style="color:var(--gold);display:inline-block;min-width:44px">${e.pos==='SUP'?'SUP':PES[e.pos]}</b> ${l.map((x,i)=>`${i+1}. ${esc(x.n)}${x.club?' <span class="mut">('+esc(x.club)+')</span>':''}`).join(' · ')}</div>`:''}).join('');
+    $('#freeList').innerHTML=players().map(p=>{const w=wishOf(p.id),sl=slotsOf(p.id).all;const rows=[...sl.filter(e=>e.pos!=='SUP'),{id:'SUP',pos:'SUP'}].map(e=>{const l=wlist(w,e.id).map(id=>itemFromId(id,p.id)).filter(Boolean);return l.length?`<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)"><b style="color:var(--gold);display:inline-block;min-width:44px">${e.pos==='SUP'?'SUP':PES[e.pos]}</b> ${l.map((x,i)=>`${i+1}. ${esc(x.n)}${x.club?' <span class="mut">('+esc(x.club)+')</span>':''}`).join(' · ')}</div>`:''}).join('');
       return `<details style="margin:8px 0"><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px"><b>${esc(p.name)}</b> <span class="mut small">${esc(p.team||'sin club')} · ${formOf(p.id)} · ${Object.values(w.slots||{}).reduce((n,l)=>n+(l||[]).length,0)} opciones</span></summary>${rows||'<p class="mut small">Lista vacía.</p>'}</details>`}).join('');
   }
 }
@@ -956,7 +958,7 @@ function renderMi(c,ps){
    $('#plSub').innerHTML=(live&&p.team?`<b style="color:var(--ink)">${esc(p.team)}</b> · `:'')+'11 titulares + 3 suplentes';}
   const showPl=!!p.team||st.phase!=='off'||!!actAs;$('#plSection').hidden=!showPl;
   const canFich=mine&&st.phase==='fich';
-  if(canFich&&(!curSlot||filledSlots(pid)[curSlot])){const w=wishOf(pid),T=taken(),em=emptySlots(pid);const s2=em.find(e=>(w.slots[e.id]||[]).some(id=>{const x=itemFromId(id,pid);return x&&fichStatus(x,pid,T).ok}))||em[0];curSlot=s2?s2.id:null}
+  if(canFich&&(!curSlot||filledSlots(pid)[curSlot])){const w=wishOf(pid),T=taken(),em=emptySlots(pid);const s2=em.find(e=>wlist(w,e.id).some(id=>{const x=itemFromId(id,pid);return x&&fichStatus(x,pid,T).ok}))||em[0];curSlot=s2?(s2.pos==='SUP'?'SUP':s2.id):null}
   $('#plHelp').innerHTML=canFich?'<b style="color:var(--gold)">Toca un hueco libre y ficha a uno de su lista.</b>':'Toca cada puesto del campo para preparar su lista por orden de preferencia. En el círculo sale tu primera opción libre; el número indica cuántas más tienes.';
   $('#myPitch').innerHTML=pitchHtml(pid);
   renderSlotEd(pid);
@@ -965,12 +967,14 @@ function renderMi(c,ps){
 }
 let curSlot=null;
 function migrateWish(pid){
-  const w=wishOf(pid);if(!w.pl.length||Object.keys(w.slots).length||!FD||(pid!==me&&!PIN))return;
+  const w=wishOf(pid);if(pid!==me&&!PIN)return;
+  if(['S1','S2','S3'].some(k=>w.slots[k])){const merged=[];const L=['S1','S2','S3'].map(k=>w.slots[k]||[]);for(let i=0;i<Math.max(...L.map(l=>l.length));i++)L.forEach(l=>{if(l[i]&&!merged.includes(l[i]))merged.push(l[i])});(w.slots.SUP||[]).forEach(x=>{if(!merged.includes(x))merged.push(x)});const sl2={...w.slots,SUP:merged};delete sl2.S1;delete sl2.S2;delete sl2.S3;saveWish(pid,{...w,slots:sl2});return}
+  if(!w.pl.length||Object.keys(w.slots).length||!FD)return;
   const sl=slotsOf(pid).all,slots={};
-  w.pl.map(id=>itemFromId(id,pid)).filter(Boolean).sort((a,b)=>b.o-a.o).forEach(x=>{const t=sl.filter(e=>e.pos!=='SUP'&&fits(x,e.pos)).sort((a,b)=>(slots[a.id]||[]).length-(slots[b.id]||[]).length)[0]||sl.find(e=>e.pos==='SUP');(slots[t.id]=slots[t.id]||[]).push(x.id)});
+  w.pl.map(id=>itemFromId(id,pid)).filter(Boolean).sort((a,b)=>b.o-a.o).forEach(x=>{const t=sl.filter(e=>e.pos!=='SUP'&&fits(x,e.pos)).sort((a,b)=>(slots[a.id]||[]).length-(slots[b.id]||[]).length)[0]||{id:'SUP'};(slots[t.id]=slots[t.id]||[]).push(x.id)});
   saveWish(pid,{...w,slots,pl:[]});
 }
-function slotCands(pid,id,T){return (wishOf(pid).slots[id]||[]).map(i=>itemFromId(i,pid)).filter(Boolean).map(x=>({x,s:fichStatus(x,pid,T)}))}
+function slotCands(pid,id,T){return wlist(wishOf(pid),id).map(i=>itemFromId(i,pid)).filter(Boolean).map(x=>({x,s:fichStatus(x,pid,T)}))}
 function pitchHtml(pid){
   const S2=slotsOf(pid),F=filledSlots(pid),T=taken();
   const cell=e=>{const f=F[e.id];let h;
@@ -979,19 +983,25 @@ function pitchHtml(pid){
       h=av.length?`<i>${av[0].x.o||'–'}</i>${av.length>1?`<b class="more">+${av.length-1}</b>`:''}<span>${esc(shortN(av[0].x.n))}</span><em>${PES[e.pos]}</em>`:`<i>${e.pos==='SUP'?'SUP':PES[e.pos]}</i><span>&nbsp;</span>`;
       return `<button class="pl ${av.length?'wish':'empty'}${curSlot===e.id?' sel':''}" data-act="slot" data-s="${e.id}" aria-label="${e.pos==='SUP'?'Suplente':PNAME[e.pos]}">${h}</button>`}
     return `<button class="pl${curSlot===e.id?' sel':''}" data-act="slot" data-s="${e.id}" aria-label="${PNAME[e.pos]||'Suplente'}: ${esc(f.n)}">${h}</button>`};
-  return `<div class="pitch"><div class="pform">${formOf(pid)}</div>${S2.rows.map(r=>`<div class="prow">${r.map(cell).join('')}</div>`).reverse().join('')}</div><div class="benchrow"><span>Banquillo</span>${S2.bench.map(cell).join('')}</div>`;
+  const bav=slotCands(pid,'SUP',T).filter(c=>c.s.ok),bempty=S2.bench.filter(e=>!F[e.id]);let bk=0;
+  const bcell=e=>{const f=F[e.id],sel=curSlot==='SUP'?' sel':'';
+    if(f)return `<button class="pl${sel}" data-act="slot" data-s="SUP" aria-label="Suplente: ${esc(f.n)}"><i>${f.o||'–'}</i><span>${esc(shortN(f.n))}</span><em>SUP</em></button>`;
+    const c=bav[bk++],last=e===bempty[bempty.length-1],rest=bav.length-bempty.length;
+    return c?`<button class="pl wish${sel}" data-act="slot" data-s="SUP" aria-label="Suplente"><i>${c.x.o||'–'}</i>${last&&rest>0?`<b class="more">+${rest}</b>`:''}<span>${esc(shortN(c.x.n))}</span><em>${esc(PES[c.x.pos]||'SUP')}</em></button>`:`<button class="pl empty${sel}" data-act="slot" data-s="SUP" aria-label="Suplente"><i>SUP</i><span>&nbsp;</span></button>`};
+  return `<div class="pitch"><div class="pform">${formOf(pid)}</div>${S2.rows.map(r=>`<div class="prow">${r.map(cell).join('')}</div>`).reverse().join('')}</div><div class="benchrow"><span>Banquillo</span>${S2.bench.map(bcell).join('')}</div>`;
 }
 function renderSlotEd(pid){
   const ed=$('#slotEd');
-  if(!curSlot||!slotsOf(pid).all.some(x=>x.id===curSlot)){ed.hidden=true;curSlot=null;return}
+  if(!curSlot||(curSlot!=='SUP'&&!slotsOf(pid).all.some(x=>x.id===curSlot))){ed.hidden=true;curSlot=null;return}
   ed.hidden=false;
-  const pos=slotPos(pid,curSlot),st=draftState(cfg()),T=taken(),f=filledSlots(pid)[curSlot];
+  const pos=slotPos(pid,curSlot),st=draftState(cfg()),T=taken(),FS=filledSlots(pid),isB=curSlot==='SUP';
+  const benchDone=slotsOf(pid).bench.filter(e=>FS[e.id]),f=isB?(benchDone.length>=3?{n:benchDone.map(e=>FS[e.id].n).join(', ')}:null):FS[curSlot];
   const can=st.cur===pid&&st.phase==='fich'&&!f;
-  $('#seT').textContent=pos==='SUP'?'Suplente '+curSlot.slice(1):PES[pos]+' · '+PNAME[pos];
-  $('#seHelp').textContent=f?'Ya has fichado a '+f.n+' para este puesto.':'Ordena tu lista: la primera opción libre es la que sale en el campo'+(cfg().auto?' y la que se ficha si se te acaba el tiempo.':'.');
+  $('#seT').textContent=isB?'Banquillo · 3 suplentes':PES[pos]+' · '+PNAME[pos];
+  $('#seHelp').textContent=f?(isB?'Banquillo completo: '+f.n+'.':'Ya has fichado a '+f.n+' para este puesto.'):isB?'Una sola lista para los 3 suplentes, por orden de preferencia: los primeros libres son los que salen en el banquillo'+(benchDone.length?' (ya tienes '+benchDone.length+' de 3)':'')+'.':'Ordena tu lista: la primera opción libre es la que sale en el campo'+(cfg().auto?' y la que se ficha si se te acaba el tiempo.':'.');
   const L=slotCands(pid,curSlot,T);
   $('#seList').innerHTML=L.length?L.map(({x,s:s2},i)=>`<li class="${s2.ok||s2.mine?'':'taken'}"><div class="ova">${x.o||'–'}</div><div><div class="t">${i+1}. ${esc(x.n)}</div><div class="s">${esc((x.ps||[x.pos]).join(', '))} · ${esc(x.club||'')} · <span class="${s2.ok||s2.mine?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
-    <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="ghost sm" data-act="mv" data-d="-1" data-i="${i}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><button class="ghost sm" data-act="mv" data-d="1" data-i="${i}" aria-label="Bajar" ${i===L.length-1?'disabled':''}>▼</button><button class="ghost sm" data-act="unwish" data-id="${esc(x.id)}" aria-label="Quitar">✕</button></div></li>`).join(''):'<li class="mut small" style="display:block">Aún no tienes a nadie para este puesto. Busca abajo y añade varios, por orden de preferencia.</li>';
+    <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="ghost sm" data-act="mv" data-d="-1" data-i="${i}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><button class="ghost sm" data-act="mv" data-d="1" data-i="${i}" aria-label="Bajar" ${i===L.length-1?'disabled':''}>▼</button><button class="ghost sm" data-act="unwish" data-id="${esc(x.id)}" aria-label="Quitar">✕</button></div></li>`).join(''):(isB?'<li class="mut small" style="display:block">Aún no tienes suplentes en tu lista. Busca abajo y añade varios, por orden de preferencia.</li>':'<li class="mut small" style="display:block">Aún no tienes a nadie para este puesto. Busca abajo y añade varios, por orden de preferencia.</li>');
   $('#qAll').parentElement.hidden=pos==='SUP';$('#qGrp').hidden=pos!=='SUP';
   renderResults();
 }
@@ -1014,7 +1024,7 @@ $('#cq').addEventListener('input',()=>{const pid=acting();if(pid)renderClubStep(
 function renderResults(){
   const pid=acting();if(!pid||!FD||!curSlot){$('#results').innerHTML='';return}
   const pos=slotPos(pid,curSlot),q=norm($('#q').value.trim()),all=$('#qAll').checked||pos==='SUP',w=wishOf(pid),T=taken(),st=draftState(cfg());
-  const inL=new Set(w.slots[curSlot]||[]),can=st.cur===pid&&st.phase==='fich'&&!filledSlots(pid)[curSlot];
+  const inL=new Set(w.slots[curSlot]||[]),can=st.cur===pid&&st.phase==='fich'&&(curSlot==='SUP'?emptySlots(pid).some(e=>e.pos==='SUP'):!filledSlots(pid)[curSlot]);
   const grp=pos==='SUP'?$('#qGrp').value:'';
   let base=FD.pl.filter(x=>(all||fits(x,pos))&&(!grp||x.g===grp)&&!inL.has(x.id));
   let head='';
@@ -1387,7 +1397,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221223723';
+const APPV='20261221230500';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
