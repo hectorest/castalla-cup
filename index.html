@@ -119,7 +119,7 @@ form input[type=text]{width:100%}
       </div>
       <label for="fNota">Nota para la cena (opcional)</label>
       <input type="text" id="fNota" name="nota" maxlength="40" placeholder="Sin cebolla, salsa picante…" autocomplete="off">
-      <label class="check"><input type="checkbox" id="fMando"> Traigo mando</label>
+      <label class="check"><input type="checkbox" id="fMando"> Traigo mando (en casa ya hay 2)</label>
       <div style="margin-top:16px"><button class="btn" type="submit">Inscribirme</button></div>
       <div class="mut small" id="joinMsg" style="margin-top:12px"></div>
     </form>
@@ -159,7 +159,7 @@ form input[type=text]{width:100%}
     <div class="row" id="showBox"></div>
   </div>
   <h3>Draft</h3>
-  <p class="mut">Ronda 1: club base. Después, fichajes en serpiente y, al final, las cartas en orden inverso. Pon la <a href="#tv" style="color:var(--gold)">Pantalla TV</a> en la tele y que cada uno abra <a href="#midraft" style="color:var(--gold)">Mi draft</a> en su móvil.</p>
+  <p class="mut">Ronda 1: club base. Después, 14 rondas en serpiente para fichar 11 titulares y 3 suplentes y, al final, las cartas en orden inverso. Pon la <a href="#tv" style="color:var(--gold)">Pantalla TV</a> en la tele y que cada uno abra <a href="#midraft" style="color:var(--gold)">Mi draft</a> en su móvil.</p>
   <div class="panel cfg">
     <div><label for="cTurn">Segundos por turno (0 = sin límite)</label><input type="number" id="cTurn" min="0" max="600"></div>
     <div><label class="check" style="margin:0 0 10px"><input type="checkbox" id="cAuto"> Autoelección al acabar el tiempo</label></div>
@@ -177,7 +177,8 @@ form input[type=text]{width:100%}
       <li>Busca la liga y el club de origen, elige al jugador y, como destino, el club base del participante.</li>
       <li>Si el club destino tiene la plantilla llena, el juego pide un intercambio: dale un suplente cualquiera.</li>
       <li>Marca cada traspaso aquí cuando esté hecho. Cuando acabes, vuelve al menú para que se guarde.</li>
-      <li>Antes de cada partido, en <b>Gestión de equipo</b>, mete a los fichajes en el once.</li>
+      <li>Después, en <b>Personalizar → Editar equipos → Gestión de equipo</b> de cada club, pon su formación, los 11 titulares y los 3 suplentes en el banquillo, así no hay que tocarlo antes de cada partido.</li>
+      <li>Truco: si la tele del draft no es la de la consola, otra persona puede ir haciendo los traspasos mientras avanza el draft.</li>
     </ol>
     <ul class="plist" id="sheetList"></ul>
   </div>
@@ -201,7 +202,9 @@ form input[type=text]{width:100%}
 .acts{display:flex;gap:6px}
 .search{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .search input{flex:1 1 200px}
-.myteam{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.myteam{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.lines{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}.lines div{background:var(--deep);border-radius:10px;padding:6px;text-align:center}.lines b{display:block;font:800 22px 'Barlow Condensed',sans-serif;color:var(--gold)}.lines span{font-size:12px;color:var(--mut)}.lines .full b{color:var(--ok)}
+#myForm{min-height:36px;padding:4px 8px;font-size:15px}
 details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(--mut);min-height:44px;display:flex;align-items:center}
 .who-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 </style>
@@ -210,7 +213,7 @@ details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(-
   <div id="meBox"></div>
   <div id="miMain" hidden>
     <div id="myBanner"></div>
-    <div class="panel"><div class="small mut">Mi equipo</div><div class="myteam" id="myTeam"></div></div>
+    <div class="panel"><div class="row" style="justify-content:space-between"><div class="small mut">Mi plantilla · 11 titulares + 3 suplentes</div><label class="small">Formación <select id="myForm" aria-label="Formación"></select></label></div><div class="lines" id="myLines"></div><div class="myteam" id="myTeam"></div></div>
     <div class="tabs" role="tablist" id="tabs"></div>
     <p class="small mut" id="tabHelp"></p>
     <ul class="items" id="wishList"></ul>
@@ -299,7 +302,8 @@ body.tvmode main{max-width:none;padding:2vw 3vw}
     <h3>Ajustes</h3>
     <div class="cfg">
       <div><label for="cMode">Formato</label><select id="cMode"><option value="parejas">Parejas rotativas</option><option value="individual">Individual (suizo)</option></select></div>
-      <div><label for="cFich">Fichajes por jugador</label><input type="number" id="cFich" min="0" max="4"></div>
+      <div><label for="cPads">Mandos de casa</label><input type="number" id="cPads" min="0" max="8"></div>
+      <div><label>Plantilla</label><div style="min-height:44px;display:flex;align-items:center;font-weight:700">11 + 3 suplentes</div></div>
       <div><label for="cRounds">Jornadas fase liga</label><input type="number" id="cRounds" min="1" max="30"></div>
       <div><label for="cHalf">Minutos por parte</label><input type="number" id="cHalf" min="2" max="10"></div>
       <div><label for="cCons">Consolas</label><input type="number" id="cCons" min="1" max="10"></div>
@@ -373,10 +377,16 @@ const CARDS={
 };
 const CLUBS=['Real Madrid','FC Barcelona','Atlético de Madrid','Athletic Club','Real Sociedad','Villarreal CF','Real Betis','Sevilla FC','Valencia CF','Girona FC','RC Celta','CA Osasuna','RCD Mallorca','Rayo Vallecano','Getafe CF','Deportivo Alavés','RCD Espanyol','Levante UD','Elche CF','Real Oviedo','Manchester City','Liverpool','Arsenal','Chelsea','Manchester United','Tottenham Hotspur','Newcastle United','Aston Villa','FC Bayern München','Borussia Dortmund','Bayer 04 Leverkusen','RB Leipzig','Paris Saint-Germain','Olympique de Marseille','AS Monaco','Inter','AC Milan','Juventus','Napoli','AS Roma','Atalanta','Lazio','SL Benfica','FC Porto','Sporting CP','Ajax','PSV','Feyenoord','Galatasaray','Fenerbahçe','Celtic','Al Nassr','Al Hilal','LA Galaxy'];
 
-const DEF={mode:'parejas',rounds:4,half:4,consoles:1,cards:true,fich:2,turnSec:60,auto:true,paused:false,draftAt:0,draftOrder:[],show:{}};
+const DEF={mode:'parejas',rounds:4,half:4,consoles:1,cards:true,fich:2,turnSec:30,auto:true,homePads:2,paused:false,draftAt:0,draftOrder:[],show:{}};
 const GATED=[['midraft','Mi draft',true],['tv','Pantalla TV',false],['torneo','Torneo',false],['clasificacion','Clasificación',false],['reglamento','Reglamento',true]];
 const S={players:{},matches:{},config:{},wish:{},picks:{}};
-const cfg=()=>({...DEF,...(S.config.main||{})});
+const cfg=()=>({...DEF,...(S.config.main||{}),fich:14});
+const FORMS={'4-4-2':{POR:1,DEF:4,MED:4,DEL:2},'4-3-3':{POR:1,DEF:4,MED:3,DEL:3},'4-2-3-1':{POR:1,DEF:4,MED:5,DEL:1},'4-1-2-1-2':{POR:1,DEF:4,MED:4,DEL:2},'3-5-2':{POR:1,DEF:3,MED:5,DEL:2},'3-4-3':{POR:1,DEF:3,MED:4,DEL:3},'5-3-2':{POR:1,DEF:5,MED:3,DEL:2},'4-5-1':{POR:1,DEF:4,MED:5,DEL:1}};
+const BENCH=3,LINES=['POR','DEF','MED','DEL'];
+const formOf=pid=>FORMS[P(pid).form]?P(pid).form:'4-4-2';
+function squad(pid){const f=FORMS[formOf(pid)],c={POR:0,DEF:0,MED:0,DEL:0,SUP:0};(P(pid).fich||[]).forEach(x=>{if(x.slot==='SUP')c.SUP++;else c[x.g||GRP[x.pos]||'MED']++});return{f,c}}
+function slotFor(pid,g){const {f,c}=squad(pid);if((c[g]||0)<f[g])return 'XI';if(c.SUP<BENCH)return 'SUP';return null}
+function missing(pid){const {f,c}=squad(pid);return LINES.filter(l=>c[l]<f[l]).map(l=>(f[l]-c[l])+' '+l).concat(c.SUP<BENCH?[(BENCH-c.SUP)+' suplente'+(BENCH-c.SUP>1?'s':'')]:[])}
 /* ---------- almacenamiento: Supabase ---------- */
 const SB_URL='https://sxidqtavrzalnalughzh.supabase.co',SB_KEY='sb_publishable_JrxIqhKpN36HSAj70tYgMQ_3_4jxCxD';
 const COLS=['players','matches','config','wish','picks'];
@@ -599,7 +609,7 @@ addEventListener('hashchange',()=>{route();render();scrollTo(0,0)});
 
 function render(){
   const c=cfg(),ps=players();
-  const piz=ps.filter(p=>p.food==='pizza').length,keb=ps.length-piz,man=ps.filter(p=>p.mando).length;
+  const piz=ps.filter(p=>p.food==='pizza').length,keb=ps.length-piz,casa=cfg().homePads??2,man=ps.filter(p=>p.mando).length+casa;
   const ch=champion();
   const chHtml=ch?`<div class="champ">Campeón de la Castalla Cup: ${nm(ch)}</div>`:'';
   $('#champHome').innerHTML=chHtml;$('#champ').innerHTML=chHtml;
@@ -613,7 +623,7 @@ function render(){
 
   // inscripción
   $('#pCount').textContent='('+ps.length+')';
-  $('#tally').innerHTML=`<span class="tag t-pizza">Pizza · ${piz}</span><span class="tag t-kebab">Kebab · ${keb}</span><span class="tag t-club">Mandos · ${man}</span>`;
+  $('#tally').innerHTML=`<span class="tag t-pizza">Pizza · ${piz}</span><span class="tag t-kebab">Kebab · ${keb}</span><span class="tag t-club">Mandos · ${man} (${casa} de casa)</span>`;
   $('#plist').innerHTML=ps.length?ps.map(p=>`<li><span class="nm">${esc(p.name)}${p.id===me?' <span class="tag t-kebab">Tú</span>':''}${p.nota?` <span class="mut small">· ${esc(p.nota)}</span>`:''}</span>
     <button class="sm tag ${p.food==='pizza'?'t-pizza':'t-kebab'}" data-act="food" data-p="${esc(p.id)}" title="Cambiar comida">${p.food==='pizza'?'Pizza':'Kebab'}</button>
     ${p.mando?'<span class="tag t-club">Mando</span>':''}${p.team?`<span class="tag t-club">${esc(p.team)}</span>`:''}
@@ -676,14 +686,18 @@ function fichStatus(x,pid,T){
   const k=x.id.startsWith('m:')?'n:'+norm(x.n):x.id;
   if(T.pl.has(k))return{ok:false,t:'Cogido por '+P(T.pl.get(k)).name};
   if(!x.id.startsWith('m:')&&T.pl.has('n:'+norm(x.n)))return{ok:false,t:'Cogido por '+P(T.pl.get('n:'+norm(x.n))).name};
-  const owner=T.club.get(norm(x.club));
-  if(owner===pid)return{ok:false,t:'Ya juega en tu club'};
-  if(owner)return{ok:false,t:'Bloqueado: club de '+P(owner).name};
-  return{ok:true,t:'Libre'};
+  const sl=slotFor(pid,x.g);
+  if(!sl)return{ok:false,t:'No te cabe: '+x.g+' y banquillo completos'};
+  return{ok:true,t:sl==='SUP'?'Libre · iría al banquillo':'Libre',slot:sl};
 }
 function clubStatus(n,T){const o=T.club.get(norm(n));return o?{ok:false,t:'Cogido por '+P(o).name}:{ok:true,t:'Libre'}}
 
+let picking=false;
 async function doPick(pid,kind,x){
+  if(picking)return false;picking=true;
+  try{return await doPick2(pid,kind,x)}finally{picking=false}
+}
+async function doPick2(pid,kind,x){
   const c=cfg(),st=draftState(c);
   if(st.cur!==pid||st.phase!==kind){toast('Ahora no es tu turno para eso');return false}
   const T=taken(),p=S.players[pid];
@@ -694,8 +708,8 @@ async function doPick(pid,kind,x){
   }else if(kind==='fich'){
     const s2=fichStatus(x,pid,T);if(!s2.ok){toast(s2.t);return false}
     const id=x.id.startsWith('m:')?'':x.id;
-    await put('players',pid,{...p,fich:[...(p.fich||[]),{id,n:x.n,from:x.club,o:x.o||0,pos:x.pos||'',ok:false}]});
-    await put('picks',uid(),{pid,kind,v:x.n,from:x.club,o:x.o||0,pos:x.pos||'',r:st.r,at:Date.now()});
+    await put('players',pid,{...p,form:formOf(pid),fich:[...(p.fich||[]),{id,n:x.n,from:x.club,o:x.o||0,pos:x.pos||'',g:x.g,slot:s2.slot,ok:false}]});
+    await put('picks',uid(),{pid,kind,v:x.n,from:x.club,o:x.o||0,pos:x.pos||'',slot:s2.slot,r:st.r,at:Date.now()});
   }else{
     await put('players',pid,{...p,card:x});
     await put('picks',uid(),{pid,kind,v:x,at:Date.now()});
@@ -705,7 +719,14 @@ async function doPick(pid,kind,x){
 function bestAuto(pid,kind){
   const T=taken(),w=wishOf(pid);
   if(kind==='club')return w.clubs.map(n=>({n,o:clubO(n)})).filter(x=>clubStatus(x.n,T).ok).sort((a,b)=>b.o-a.o)[0]||(FD&&FD.cl.find(x=>clubStatus(x.n,T).ok))||null;
-  if(kind==='fich')return [...w.pl,...w.man.map(m=>m.id)].map(id=>itemFromId(id,pid)).filter(x=>x&&fichStatus(x,pid,T).ok).sort((a,b)=>b.o-a.o)[0]||(FD&&FD.pl.find(x=>fichStatus(x,pid,T).ok))||null;
+  if(kind==='fich'){
+    const rank=L=>L.map(x=>[x,fichStatus(x,pid,T)]).filter(([,s2])=>s2.ok).sort((a,b)=>(b[1].slot==='XI')-(a[1].slot==='XI')||b[0].o-a[0].o).map(([x])=>x);
+    const mine=rank([...w.pl,...w.man.map(m=>m.id)].map(id=>itemFromId(id,pid)).filter(Boolean));
+    if(mine.length)return mine[0];
+    if(!FD)return null;
+    const needXI=LINES.filter(l=>slotFor(pid,l)==='XI');
+    return FD.pl.find(x=>needXI.includes(x.g)&&fichStatus(x,pid,T).ok)||FD.pl.find(x=>fichStatus(x,pid,T).ok)||null;
+  }
   const pool=cardPool(cfg(),players().length).filter(([,l])=>l>0);return pool.length?pool[0][0]:null;
 }
 let autoKey='';
@@ -715,7 +736,7 @@ function tick(){
   document.querySelectorAll('[data-timer]').forEach(e=>e.textContent=txt);
   const clk=$('#tvClock');
   if(clk){clk.hidden=!(st.cur&&left!=null);clk.classList.toggle('late',left!=null&&left<=10);$('#tvTime').textContent=txt;$('#tvBar').style.width=left==null?'0':Math.max(0,left/c.turnSec*100)+'%'}
-  if(view==='tv'&&c.auto&&st.cur&&left!=null&&left<=0){
+  if(view==='tv'&&c.auto&&!picking&&st.cur&&left!=null&&left<=0){
     const key=st.cur+st.phase+st.r+turnStart(c);
     if(autoKey!==key){autoKey=key;const x=bestAuto(st.cur,st.phase);
       if(x){doPick(st.cur,st.phase,x).then(ok=>ok&&toast('Autoelección para '+P(st.cur).name))}}
@@ -767,11 +788,15 @@ function renderMi(c,ps){
   if(st.phase==='card'&&mine)tab='cartas';
   if(tab==='cartas'&&st.phase!=='card')tab='club';
   const pos=st.q?st.q.findIndex(x=>x.pid===pid):-1;
-  $('#myBanner').innerHTML=st.phase==='off'?`<div class="banner"><b class="big">Tu plantilla de preferencias</b>El draft será en directo el día de la cena, por turnos. Ve guardando desde ya los clubes y jugadores que te gustan en cada posición: cuando te toque, verás al momento cuáles siguen libres y elegirás en un toque. Añade varios por puesto, que te los van a quitar. Tus compañeros no la ven en la app.</div>`
+  $('#myBanner').innerHTML=st.phase==='off'?`<div class="banner"><b class="big">Tu plantilla de preferencias</b>El draft será en directo el día de la cena, por turnos. Elige tu formación y ve guardando desde ya los clubes y jugadores que te gustan en cada posición (tendrás 11 titulares y 3 suplentes): cuando te toque, verás al momento cuáles siguen libres y elegirás en un toque. Añade varios por puesto, que te los van a quitar. Tus compañeros no la ven en la app.</div>`
     :st.phase==='done'?`<div class="banner"><b>Draft terminado.</b> ¡A jugar!</div>`
     :mine?`<div class="banner go"><b class="big">¡Te toca!</b>Elige ${PHL[st.phase]} · <span data-timer></span></div>`
     :`<div class="banner">Le toca a <b>${nm(st.cur)}</b> (${PHL[st.phase]}). ${pos>0?`Tú eliges dentro de <b>${pos}</b> turno${pos>1?'s':''}.`:pos<0?'Ya has hecho todas tus elecciones.':''} <span class="mut small" data-timer></span></div>`;
-  $('#myTeam').innerHTML=(p.team?`<span class="tag t-club">${esc(p.team)}</span>`:'<span class="mut small">Sin club todavía</span>')+(p.fich||[]).map(f=>`<span class="tag t-pizza">${esc(f.pos?f.pos+' · ':'')}${esc(f.n)}</span>`).join('')+(p.card&&CARDS[p.card]?`<span class="tag t-kebab">${CARDS[p.card].n}</span>`:'');
+  const fs=$('#myForm');if(!fs.options.length)fs.innerHTML=Object.keys(FORMS).map(k=>`<option>${k}</option>`).join('');
+  setVal('#myForm',formOf(pid));fs.disabled=(p.fich||[]).length>0;fs.title=fs.disabled?'La formación queda fijada al hacer tu primer fichaje':'';
+  const sq=squad(pid);
+  $('#myLines').innerHTML=[...LINES.map(l=>[l,sq.c[l],sq.f[l]]),['SUP',sq.c.SUP,BENCH]].map(([l,a,b])=>`<div class="${a>=b?'full':''}"><b>${a}/${b}</b><span>${l==='SUP'?'Suplentes':l}</span></div>`).join('');
+  $('#myTeam').innerHTML=(p.team?`<span class="tag t-club">Club base: ${esc(p.team)}</span>`:'<span class="mut small">Sin club base todavía</span>')+(p.fich||[]).map(f=>`<span class="tag ${f.slot==='SUP'?'t-club':'t-pizza'}">${esc(f.pos?f.pos+' · ':'')}${esc(f.n)}${f.slot==='SUP'?' (sup.)':''}</span>`).join('')+(p.card&&CARDS[p.card]?`<span class="tag t-kebab">${CARDS[p.card].n}</span>`:'');
   const w=wishOf(pid),T=taken();
   const cnt={club:w.clubs.length,POR:0,DEF:0,MED:0,DEL:0};
   [...w.pl,...w.man.map(m=>m.id)].forEach(id=>{const x=itemFromId(id,pid);if(x&&cnt[x.g]!=null)cnt[x.g]++});
@@ -792,7 +817,7 @@ function renderMi(c,ps){
     const L=w.clubs.map(n=>({n,o:clubO(n),lg:(FD&&FD.cl.find(x=>x.n===n)||{}).lg})).sort((a,b)=>b.o-a.o);
     $('#wishList').innerHTML=L.length?L.map(x=>row(x,clubStatus(x.n,T),true,true)).join(''):'<li class="mut small" style="display:block">Aún no has añadido clubes. Busca abajo y añade varios, por si te los quitan.</li>';
   }else{
-    $('#tabHelp').textContent=canFich?'Ficha a un '+tab+' de tu lista o busca otro.':'Tus '+tab+' favoritos. Si se acaba el tiempo, se ficha al de más media libre de tu lista (y si no queda ninguno, al mejor libre del juego).';
+    $('#tabHelp').textContent=(missing(pid).length?'Te faltan: '+missing(pid).join(', ')+'. ':'Plantilla completa. ')+(canFich?'Ficha de tu lista o busca otro.':'')+(canFich?'':'Si se acaba el tiempo, se ficha al de más media libre de tu lista que te quepa (y si no hay, al mejor libre del juego).');
     const L=[...w.pl,...w.man.map(m=>m.id)].map(id=>itemFromId(id,pid)).filter(x=>x&&x.g===tab).sort((a,b)=>b.o-a.o);
     $('#wishList').innerHTML=L.length?L.map(x=>row(x,fichStatus(x,pid,T),false,true)).join(''):`<li class="mut small" style="display:block">Aún no tienes ${tab} en tu lista.</li>`;
   }
@@ -812,7 +837,8 @@ function renderResults(){
     return `<li class="${status.ok?'':'taken'}"><div class="ova">${x.o}</div><div><div class="t">${esc(x.n)}</div><div class="s">${isClub?esc(x.lg):esc(x.pos+' · '+x.club)} · <span class="${status.ok?'st-ok':'st-no'}">${esc(status.t)}</span></div></div>
       <div class="acts">${can?`<button class="btn sm" data-act="${isClub?'pickclub':'pickpl'}" data-id="${esc(isClub?x.n:x.id)}">Elegir</button>`:''}${inList?'<span class="small mut">En tu lista</span>':`<button class="sm" data-act="wish" data-id="${esc(isClub?x.n:x.id)}">+ Lista</button>`}</div></li>`}).join('')||'<li class="mut small" style="display:block">Sin resultados.</li>';
 }
-$('#q').addEventListener('input',renderResults);$('#qMin').addEventListener('change',renderResults);
+$('#q').addEventListener('input',renderResults);
+$('#myForm').addEventListener('change',e=>{const pid=acting();if(!pid)return;const p=S.players[pid];if((p.fich||[]).length){toast('La formación ya está fijada');render();return}put('players',pid,{...p,form:e.target.value})});$('#qMin').addEventListener('change',renderResults);
 function saveWish(pid,w){put('wish',pid,w)}
 
 /* ---------- Pantalla TV ---------- */
@@ -823,13 +849,13 @@ function renderTV(c,ps){
   if(st.phase==='off'){
     $('#tvRound').textContent='CASTALLA CUP · DRAFT';
     $('#tvWho').textContent=ps.length?'Preparad vuestras listas':'Esperando inscripciones';
-    $('#tvReveal').innerHTML=`<p style="font-size:clamp(18px,1.8vw,28px)" class="mut">Abrid la app en el móvil, pestaña <b style="color:var(--gold)">Mi draft</b>. Haced vuestra lista de clubes y de jugadores por posición. Cuando os toque, tendréis segundos para decidir.</p>`;
+    $('#tvReveal').innerHTML=`<p style="font-size:clamp(18px,1.8vw,28px)" class="mut">Abrid la app en el móvil, pestaña <b style="color:var(--gold)">Mi draft</b>. Elegid formación y haced vuestra lista de clubes y de jugadores por posición: cada uno fichará 11 titulares y 3 suplentes. Cuando os toque, tendréis segundos para decidir.</p>`;
     $('#tvNext').innerHTML='';
   }else if(st.phase==='done'){
     $('#tvRound').textContent='DRAFT TERMINADO';$('#tvWho').textContent='¡Equipos listos!';
     $('#tvNext').innerHTML='';
   }else{
-    $('#tvRound').textContent=(st.phase==='club'?'RONDA 1 · CLUB BASE':st.phase==='fich'?`RONDA ${st.r+1} · FICHAJE ${st.r} DE ${c.fich}`:'ÚLTIMA RONDA · CARTAS')+(c.paused?' · PAUSA':'');
+    $('#tvRound').textContent=(st.phase==='club'?'RONDA 1 · CLUB BASE':st.phase==='fich'?`RONDA ${st.r+1} · JUGADOR ${st.r} DE ${c.fich}`:'ÚLTIMA RONDA · CARTAS')+(c.paused?' · PAUSA':'');
     $('#tvWho').textContent='Le toca a '+P(st.cur).name;
     $('#tvNext').innerHTML=st.q.slice(1,6).length?'<span style="background:none;padding-left:0" class="mut">Después:</span>'+st.q.slice(1,6).map(x=>`<span>${nm(x.pid)}</span>`).join(''):'';
   }
@@ -838,12 +864,12 @@ function renderTV(c,ps){
     lastReveal=lp.id;
     const who=nm(lp.pid);
     $('#tvReveal').innerHTML=lp.kind==='club'?`<div class="reveal"><div class="ova">${lp.o||'–'}</div><div><div class="rs">${who} elige club base</div><div class="rn">${esc(lp.v)}</div></div></div>`
-      :lp.kind==='fich'?`<div class="reveal"><div class="ova">${lp.o||'–'}</div><div><div class="rs">${who} ficha a</div><div class="rn">${esc(lp.v)}</div><div class="rs">${esc(lp.pos||'')} · de ${esc(lp.from)} a ${esc(P(lp.pid).team)}</div></div></div>`
+      :lp.kind==='fich'?`<div class="reveal"><div class="ova">${lp.o||'–'}</div><div><div class="rs">${who} ficha a</div><div class="rn">${esc(lp.v)}</div><div class="rs">${esc(lp.pos||'')}${lp.slot==='SUP'?' · suplente':' · titular'} · de ${esc(lp.from)} a ${esc(P(lp.pid).team)}</div></div></div>`
       :`<div class="reveal"><div class="ova">★</div><div><div class="rs">${who} se lleva la carta</div><div class="rn">${CARDS[lp.v]?CARDS[lp.v].n:''}</div></div></div>`;
   }
   if(st.phase!=='off'&&!lp)$('#tvReveal').innerHTML='';
-  $('#tvBoard').innerHTML=st.ord.map(i=>{const p=P(i);return `<div class="tvp ${i===st.cur?'cur':''}"><div class="h">${esc(p.name)}<span>${p.team?esc(p.team):st.phase==='off'?wishCount(i)+' en lista':''}</span></div>
-    ${(p.fich||[]).length||p.card?`<div class="f">${(p.fich||[]).map(f=>`<span>${esc(f.pos||'')} ${esc(f.n)} ${f.o?'· '+f.o:''}</span>`).join('')}${p.card&&CARDS[p.card]?`<span style="color:var(--gold)">${CARDS[p.card].n}</span>`:''}</div>`:''}</div>`}).join('');
+  $('#tvBoard').innerHTML=st.ord.map(i=>{const p=P(i),f=p.fich||[];return `<div class="tvp ${i===st.cur?'cur':''}"><div class="h">${esc(p.name)}<span>${p.team?esc(p.team):st.phase==='off'?wishCount(i)+' en lista':''}</span></div>
+    ${f.length||p.card?`<div class="f"><span style="color:var(--gold)">${formOf(i)} · ${f.length}/14</span>${f.slice(-3).reverse().map(x=>`<span>${esc(x.pos||'')} ${esc(x.n)}${x.o?' · '+x.o:''}</span>`).join('')}${p.card&&CARDS[p.card]?`<span style="color:var(--gold)">${CARDS[p.card].n}</span>`:''}</div>`:''}</div>`}).join('');
 }
 function cardPool(c,n){
   const keys=c.mode==='parejas'?['doble','escudo','mando','robo']:['doble','escudo','robo'];
@@ -859,7 +885,7 @@ function plan(c,n){
   const perRound=c.mode==='parejas'?L.groups+(L.solo?1:0):Math.floor(n/2);
   const playing=n-L.bye,tandas=Math.ceil(perRound/Math.max(1,c.consoles));
   let eq=1;while(eq<n&&(eq*playing)%n)eq++;
-  const draft=Math.ceil(n*(1+c.fich+(c.cards?1:0))*0.75)+5,setup=Math.ceil(n*c.fich*0.6)+3;
+  const pickSec=c.turnSec?Math.min(c.turnSec,60)*0.6+4:25,draft=Math.ceil(n*(1+c.fich+(c.cards?1:0))*pickSec/60)+5,setup=Math.ceil(n*c.fich*20/60)+5;
   const ucl=n>=6,finN=c.mode==='parejas'?(ucl?3:2):(ucl?5:3);
   const finMin=Math.ceil(finN/1)*mm,roundMin=tandas*mm;
   const start=20*60+30,end=24*60;
@@ -868,12 +894,12 @@ function plan(c,n){
   return{perRound,tandas,eq,fit,gpp:c.rounds*playing/n,t:[start,t1,t2,t3,t4],over:t4>end,draft,setup};
 }
 function renderTorneo(c,ps){
-  setVal('#cMode',c.mode);setVal('#cRounds',c.rounds);setVal('#cHalf',c.half);setVal('#cCons',c.consoles);setVal('#cCards',c.cards);setVal('#cFich',c.fich);
+  setVal('#cMode',c.mode);setVal('#cRounds',c.rounds);setVal('#cHalf',c.half);setVal('#cCons',c.consoles);setVal('#cCards',c.cards);setVal('#cPads',c.homePads);
   const n=inT().length||ps.length,pl=plan(c,n);
   const gpp=Number.isInteger(pl.gpp)?pl.gpp:pl.gpp.toFixed(1);
   $('#est').innerHTML=n<2?'<p class="mut">Cuando haya inscritos verás aquí el horario previsto.</p>':
     `<div><b>${pl.perRound}</b><span>partidos por jornada</span></div><div><b>${gpp}</b><span>partidos por jugador</span></div><div><b>${pl.fit}</b><span>jornadas máximas hasta las 00:00</span></div>
-     <div class="sched">${[['Draft',pl.t[0]],['Fichajes en el FIFA',pl.t[1]],['Fase liga',pl.t[2]],['Fase final',pl.t[3]],['Fin',pl.t[4]]].map(([l,t])=>`<div><b>${hm(t)}</b><span>${l}</span></div>`).join('')}</div>
+     <div class="sched">${[['Draft',pl.t[0]],['Traspasos en el FIFA',pl.t[1]],['Fase liga',pl.t[2]],['Fase final',pl.t[3]],['Fin',pl.t[4]]].map(([l,t])=>`<div><b>${hm(t)}</b><span>${l}</span></div>`).join('')}</div>
      <p class="small ${pl.over?'warn':'mut'}" style="flex-basis:100%;margin:0">${pl.over?'Con estas jornadas os pasáis de las 00:00. Bajad a '+pl.fit+' jornadas o partes más cortas. ':''}Para que todos jueguen los mismos partidos, usad un número de jornadas múltiplo de ${pl.eq}. Partido de ${c.half} min por parte ≈ ${matchMin()} min reales.</p>`;
 
   const lg=liga(),allDone=lg.length&&lg.every(m=>m.done),fin=finals(),champ=champion(),ns=nextStage();
@@ -960,11 +986,12 @@ function renderRules(c){
   <h3>1. El draft</h3>
   <ol><li>La app sortea el orden de elección. Ese orden también sirve para hacer los bombos de la fase liga.</li>
   <li><b>Cómo se elige:</b> el turno sale en la Pantalla TV. Cada uno elige desde su móvil, en Mi draft, donde puede preparar antes una lista de clubes y de jugadores por posición. Hay ${c.turnSec?c.turnSec+' segundos por turno':'tiempo libre por turno'}${c.turnSec&&c.auto?': si se acaba, la app elige el mejor libre de tu lista (o, si no queda ninguno, el mejor libre del juego)':''}.</li>
-  <li><b>Ronda 1, club base:</b> por turnos, cada jugador elige un club de FIFA 21 (solo clubes, nada de selecciones). Un club elegido ya no lo puede coger nadie más.</li>
-  ${c.fich?`<li><b>Rondas de fichajes (${c.fich}):</b> en serpiente (la primera, en orden inverso). Cada jugador ficha un futbolista de cualquier club de FIFA 21 que no sea el de otro participante, y lo lleva a su club base. No se puede fichar a un jugador que ya haya cogido otro.</li>`:''}
+  <li><b>Ronda 1, club base:</b> por turnos, cada jugador elige un club de FIFA 21 (solo clubes, nada de selecciones). Pone la equipación y el estadio; sus futbolistas no cuentan si no los fichas. Un club elegido ya no lo puede coger nadie más.</li>
+  <li><b>Rondas 2 a 15, la plantilla:</b> en serpiente (la primera, en orden inverso). Cada uno ficha <b>14 futbolistas: 11 titulares y 3 suplentes</b>, de cualquier club de FIFA 21. Un jugador fichado ya no lo puede coger nadie más.</li>
+  <li><b>Formación:</b> cada uno elige la suya antes de su primer fichaje (4-4-2, 4-3-3, 4-2-3-1, 3-5-2…). Marca cuántos porteros, defensas, medios y delanteros lleva de titulares. Lo que fiches de una línea ya completa va al banquillo, y cuando titulares y banquillo están llenos en esa línea, la app no deja ficharlo.</li>
   ${c.cards?`<li><b>Ronda final, cartas:</b> en orden inverso al de la ronda de clubes. Cada jugador se lleva una carta de un solo uso, que tiene que anunciar <b>antes</b> de empezar el partido.</li>`:''}</ol>
   ${c.cards?`<div class="ctable">${Object.entries(CARDS).filter(([k])=>par||k!=='mando').map(([k,v])=>`<div><b>${v.n}</b> · ${v.d}</div>`).join('')}</div>`:''}
-  ${c.fich?`<p>Al terminar el draft, el organizador hace los traspasos en el FIFA (Personalizar → Editar equipos → Traspasar jugadores) siguiendo la hoja de fichajes de la app. Cada uno es responsable de meter a sus fichajes en el once antes de cada partido.</p>`:''}
+  ${c.fich?`<p>Al terminar el draft, el organizador hace los traspasos en el FIFA (Personalizar → Editar equipos → Traspasar jugadores) siguiendo la hoja de fichajes de la app. En cada partido solo pueden jugar tus 14 fichados: los 11 titulares de inicio y los 3 suplentes en el banquillo. Los demás futbolistas del club base no pueden salir al campo.</p>`:''}
   <h3>2. Fase liga (como la Champions)</h3>
   <ul><li>Una única clasificación para todos. No es un todos contra todos: el calendario completo de las ${c.rounds} jornadas se sortea de una vez al acabar el draft.</li>
   <li>Los jugadores se reparten en 4 bombos según el orden del draft, y el sorteo hace que cada uno se cruce con rivales de bombos distintos.</li>
@@ -1026,8 +1053,8 @@ $('#bManual').addEventListener('click',()=>{
   const w=wishOf(pid);saveWish(pid,{...w,man:[...w.man,{id:'m:'+uid(),n,club,g:tab}]});
   $('#mName').value='';$('#mClub').value='';toast(n+' añadido a tu lista ('+tab+')');
 });
-['cMode','cRounds','cHalf','cCons','cCards','cFich'].forEach(id=>$('#'+id).addEventListener('change',async e=>{
-  const el=e.target,key={cMode:'mode',cRounds:'rounds',cHalf:'half',cCons:'consoles',cCards:'cards',cFich:'fich'}[id];
+['cMode','cRounds','cHalf','cCons','cCards','cPads'].forEach(id=>$('#'+id).addEventListener('change',async e=>{
+  const el=e.target,key={cMode:'mode',cRounds:'rounds',cHalf:'half',cCons:'consoles',cCards:'cards',cPads:'homePads'}[id];
   let v=el.type==='checkbox'?el.checked:el.type==='number'?Math.max(+el.min,Math.min(+el.max||99,parseInt(el.value)||1)):el.value;
   if((key==='mode'||key==='rounds')&&liga().length){toast('El calendario ya está sorteado. Bórralo para cambiar esto.');el.value=cfg()[key];return}
   setCfg({[key]:v});
