@@ -77,7 +77,7 @@ nav a[aria-current]{color:var(--ink);background:var(--card2)}
       </div>
       <div class="stats" id="hStats"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a href="#inscripcion" id="ctaJoin"><button class="btn">Apuntarme</button></a><a href="#midraft" id="ctaPrep" hidden><button class="btn">Preparar mi plantilla</button></a>
+        <span id="ctaJoin" class="row"><a href="#inscripcion"><button class="btn">Apuntarme</button></a><a href="#inscripcion" data-act="loginopen2"><button class="ghost">Ya estoy inscrito</button></a></span><a href="#midraft" id="ctaPrep" hidden><button class="btn">Preparar mi plantilla</button></a>
         <a href="#reglamento"><button class="ghost">Ver reglamento</button></a>
       </div>
     </div>
@@ -111,6 +111,7 @@ form input[type=text]{width:100%}
   <h2>Inscripción</h2>
   <div class="two">
     <div class="panel" id="joinDone" hidden></div>
+    <div class="panel" id="loginBox" hidden style="margin-bottom:16px"></div>
     <form id="fJoin" class="panel">
       <h3>Apúntate</h3>
       <label for="fName">Nombre o mote</label>
@@ -463,7 +464,7 @@ async function loginAs(pid){
   if(!ok){toast('PIN incorrecto. Si lo has olvidado, pídele uno nuevo al organizador.');return}
   setMe(pid,n);
 }
-function setMe(pid,n){me=pid;myPin=n;actAs=null;try{localStorage.setItem('castallaMe',pid);localStorage.setItem('castallaMyPin',n)}catch(e){}render()}
+function setMe(pid,n){me=pid;myPin=n;actAs=null;loginOpen=false;try{localStorage.setItem('castallaMe',pid);localStorage.setItem('castallaMyPin',n)}catch(e){}render()}
 function forgetPin(){PIN=null;try{localStorage.removeItem('castallaPin')}catch(e){}render()}
 function failWrite(e){console.warn(e);const m=e&&e.message||'';if(/PIN de jugador/.test(m)){logoutMe();toast('Tu PIN no es válido: vuelve a entrar')}else if(/PIN/.test(m)){forgetPin();toast('PIN incorrecto')}else if(/modificar/.test(m)){toast('Solo puedes cambiar tus propios datos')}else if(/club|draft/i.test(m)){toast(m)}else toast('No se ha podido guardar. Revisa la conexión.');load()}
 const isAdminPut=(col,id)=>col==='config'||(col==='matches'&&!S.matches[id]);
@@ -683,7 +684,10 @@ function render(){
 
   // inicio
   route();
-  {const mp=me&&S.players[me];$('#fJoin').hidden=!!mp&&!joinOther;$('#joinDone').hidden=!mp||joinOther;
+  {const mp=me&&S.players[me],ps0=players();
+   $('#loginBox').hidden=!!mp||!ps0.length;
+   if(!mp&&ps0.length)$('#loginBox').innerHTML=loginOpen?`<h3>Entrar con tu PIN</h3><p class="small mut">Pulsa tu nombre y escribe el PIN que te inventaste al inscribirte.</p><div class="who-pick">${ps0.map(p=>`<button data-act="iam" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div><button class="ghost sm" style="margin-top:10px" data-act="loginopen">Cancelar</button>`:`<div class="row" style="justify-content:space-between"><div><b>¿Ya te inscribiste desde otro móvil?</b><div class="small mut">Entra con tu nombre y tu PIN.</div></div><button class="btn" data-act="loginopen">Entrar</button></div>`;
+   $('#fJoin').hidden=(!!mp&&!joinOther)||(!mp&&loginOpen);$('#joinDone').hidden=!mp||joinOther;
    if(mp)$('#joinDone').innerHTML=`<h3>Ya estás inscrito</h3><p>Como <b>${esc(mp.name)}</b>.</p>
      <div class=\"field\"><div class=\"flabel\">¿Qué vas a cenar?</div><div class=\"seg\" role=\"group\" aria-label=\"Cena\"><button data-act=\"setfood\" data-v=\"pizza\" aria-pressed=\"${mp.food!=='kebab'}\">Pizza</button><button data-act=\"setfood\" data-v=\"kebab\" aria-pressed=\"${mp.food==='kebab'}\">Kebab</button></div></div>
      <div class=\"field\"><div class=\"flabel\">¿Cuántos mandos traes?</div><div class=\"pads\"><button class=\"ghost\" data-act=\"pad\" data-d=\"-1\" data-p=\"${esc(me)}\" aria-label=\"Un mando menos\">−</button><b class=\"padn\">${pads(mp)}</b><button class=\"ghost\" data-act=\"pad\" data-d=\"1\" data-p=\"${esc(me)}\" aria-label=\"Un mando más\">+</button></div></div>
@@ -843,7 +847,7 @@ function renderDraft(c,ps){
 const wishCount=pid=>{const w=wishOf(pid);return w.clubs.length+w.pl.length+w.man.length};
 
 /* ---------- Mi draft (móvil) ---------- */
-let me=null,actAs=null,wasMyTurn=false,clubEdit=false,joinOther=false;
+let me=null,actAs=null,wasMyTurn=false,clubEdit=false,joinOther=false,loginOpen=false;
 try{me=localStorage.getItem('castallaMe');if(!myPin)me=null}catch(e){}
 const acting=()=>actAs||me;
 function renderMi(c,ps){
@@ -1205,6 +1209,8 @@ document.addEventListener('click',async e=>{
   if(act==='slot'){curSlot=curSlot===b.dataset.s?null:b.dataset.s;$('#q').value='';render();if(curSlot)setTimeout(()=>$('#slotEd').scrollIntoView({behavior:'smooth',block:'start'}),50)}
   if(act==='slotclose'){curSlot=null;render()}
   if(act==='joinother'){joinOther=true;render()}
+  if(act==='loginopen'){loginOpen=!loginOpen;render()}
+  if(act==='loginopen2'){loginOpen=true;setTimeout(render,0)}
   if(act==='setfood'){const p=S.players[me];if(p&&p.food!==b.dataset.v){if(await put('players',me,{...p,food:b.dataset.v}))toast('Apuntado: '+(b.dataset.v==='kebab'?'kebab':'pizza'))}}
 
   if(act==='pickclub'){const id=acting(),v=b.dataset.id,st=draftState(cfg());if(st.phase!=='off'&&!PIN){toast('El draft ya ha empezado');return}if(!clubStatus(v,taken()).ok){toast(v+' ya está cogido');return}if(await put('players',id,{...S.players[id],team:v})){clubEdit=false;$('#cq').value='';render();toast('¡'+v+' es tu club base! Ahora prepara tu plantilla.')}}
