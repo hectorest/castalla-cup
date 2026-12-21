@@ -5,6 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Castalla Cup · Cena de Navidad</title>
 <meta name="claude:search" content="App para organizar una cena de equipo con torneo de FIFA 21 o EA FC 26. Los jugadores se inscriben eligiendo pizza o kebab, hacen un draft en directo con pantalla para la tele y el móvil (clubes, fichajes por posición y cartas especiales), juegan una liga individual (sistema suizo) o por parejas rotativas y siguen la clasificación en directo. Incluye el reglamento completo. Estética navideña azul noche, rojo y amarillo.">
+<meta name="description" content="Cena de Navidad del CF Castalla Juvenil con torneo de FIFA: inscripción, draft en directo y liga como la Champions.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Castalla Cup">
+<meta property="og:title" content="Castalla Cup · Cena de Navidad y torneo de FIFA">
+<meta property="og:description" content="CF Castalla Juvenil · 20:30 en la cochera de Héctor. Draft en directo, parejas rotativas y liga como la Champions.">
+<meta property="og:url" content="https://hectorest.github.io/castalla-cup/">
+<meta property="og:image" content="https://hectorest.github.io/castalla-cup/og.jpg">
+<meta property="og:image:secure_url" content="https://hectorest.github.io/castalla-cup/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Escudo del CF Castalla con gorro de Papá Noel y el texto Castalla Cup, torneo de FIFA">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://hectorest.github.io/castalla-cup/og.jpg">
+<meta name="theme-color" content="#0a1a3f">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600;700&family=Kaushan+Script&display=swap" rel="stylesheet">
 <style>
@@ -1332,7 +1350,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221133058';
+const APPV='20261221140416';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
