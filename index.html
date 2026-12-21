@@ -74,7 +74,7 @@ nav a[aria-current]{color:var(--ink);background:var(--card2)}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
 .fact{background:var(--card);border:2px solid var(--gold);border-radius:14px;padding:10px 14px}
 .fact span{display:block;font-size:13px;color:var(--mut)}.fact b{font:800 24px "Barlow Condensed",sans-serif}
-.stats{display:flex;gap:24px;flex-wrap:wrap;margin:20px 0}
+.stats[hidden]{display:none}.stats{display:flex;gap:24px;flex-wrap:wrap;margin:20px 0}
 .stat b{display:block;font:800 48px/1 "Barlow Condensed",sans-serif;color:var(--gold)}.stat span{color:var(--mut);font-size:14px}
 .champ{background:linear-gradient(90deg,var(--red),#8d0b20);border-radius:14px;padding:14px 18px;font:800 26px "Barlow Condensed",sans-serif;margin-bottom:16px}
 @media(max-width:760px){.hero{grid-template-columns:1fr}.hero img{max-width:420px;margin:0 auto}}
@@ -734,7 +734,7 @@ function render(){
   $('#showBox').innerHTML=GATED.map(([k,l])=>`<label class="check" style="margin:0 16px 0 0"><input type="checkbox" data-act="show" data-k="${k}" ${canSeeCfg(k)?'checked':''}> ${l}</label>`).join('');
   const meOk=me&&S.players[me];$('#ctaJoin').hidden=!!meOk||!canSee('inscripcion');$('#ctaSoon').hidden=!!meOk||canSee('inscripcion');$('#ctaPrep').hidden=!meOk||!canSee('midraft');
   $('#hFormat').textContent=c.mode==='parejas'?'Parejas rotativas':'Individual';
-  $('#hStats').innerHTML=[[ps.length,'inscritos'],[piz,'pizzas'],[keb,'kebabs'],[man,'mandos']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#hStats').hidden=!canSee('inscripcion');$('#hStats').innerHTML=[[ps.length,'inscritos'],[piz,'pizzas'],[keb,'kebabs'],[man,'mandos']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 
   // inscripción
   $('#pCount').textContent='('+ps.length+')';
@@ -1350,7 +1350,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261221140416';
+const APPV='20261221140747';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
