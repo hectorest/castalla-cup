@@ -399,11 +399,13 @@ tr.z1 td:first-child{box-shadow:inset 5px 0 var(--gold)}tr.z2 td:first-child{box
 <style>
 #modal,.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}
 #modal .panel,.modal .panel{max-width:420px;width:100%}
+#newver{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:70;background:var(--gold);color:#1a1300;border-radius:12px;padding:8px 10px 8px 16px;display:flex;gap:12px;align-items:center;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)}#newver[hidden]{display:none}#newver .btn{background:#1a1300;color:var(--gold);border-color:#1a1300}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--deep);padding:10px 18px;border-radius:10px;font-weight:700;z-index:60;max-width:90vw}
 </style>
 <div id="modal" hidden><div class="panel"><p></p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="ghost" data-n>Cancelar</button><button class="btn-red" data-y>Sí, seguir</button></div></div></div>
 <div id="pinModal" class="modal" hidden><div class="panel"><h3 id="pinT">PIN de organizador</h3><p class="mut small" id="pinM">Esta acción es solo para el organizador.</p><input id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN" style="width:100%"><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="ghost" data-n>Cancelar</button><button class="btn" data-y>Entrar</button></div></div></div>
 <div id="toast" hidden></div>
+<div id="newver" hidden><span>Hay una versión nueva de la app.</span><button class="btn sm" onclick="location.reload()">Actualizar</button></div>
 
 <script src="vendor/supabase.js"></script>
 <script>
@@ -435,7 +437,14 @@ function slotsOf(pid){const rows=FORMS[formOf(pid)].map(r=>r.map(pos=>({pos}))),
 const slotPos=(pid,id)=>(slotsOf(pid).all.find(x=>x.id===id)||{}).pos;
 const BENCH=3,LINES=['POR','DEF','MED','DEL'];
 const formOf=pid=>FORMS[P(pid).form]?P(pid).form:'4-4-2';
-function filledSlots(pid){const ids=new Set(slotsOf(pid).all.map(x=>x.id)),m={};(P(pid).fich||[]).forEach(f=>{if(ids.has(f.slot)&&!m[f.slot])m[f.slot]=f});return m}
+function filledSlots(pid){
+  const sl=slotsOf(pid).all,ids=new Set(sl.map(x=>x.id)),m={},rest=[];
+  (P(pid).fich||[]).forEach(f=>{if(ids.has(f.slot)&&!m[f.slot])m[f.slot]=f;else rest.push(f)});
+  rest.forEach(f=>{const g=f.g||GRP[f.pos]||'MED',it={pos:f.pos,ps:[f.pos]},free=e=>!m[e.id];
+    let e=f.slot==='SUP'?null:(sl.find(e=>e.pos!=='SUP'&&free(e)&&fits(it,e.pos))||sl.find(e=>e.pos!=='SUP'&&free(e)&&GRP[e.pos]===g));
+    e=e||sl.find(e=>e.pos==='SUP'&&free(e))||sl.find(free);if(e)m[e.id]=f});
+  return m;
+}
 function emptySlots(pid){const f=filledSlots(pid);return slotsOf(pid).all.filter(x=>!f[x.id])}
 const shortN=n=>{n=String(n||'');const i=n.indexOf('. ');if(i>0&&i<3)n=n.slice(i+2);return n.length>12&&n.includes(' ')?n.split(' ').slice(-1)[0]:n};
 function missing(pid){const e=emptySlots(pid);return e.length?[e.length+' hueco'+(e.length>1?'s':'')]:[]}
@@ -756,7 +765,7 @@ function turnStart(c){return Math.max(c.draftAt||0,...Object.values(S.picks).map
 function timeLeft(c){if(!c.turnSec||c.paused)return null;return c.turnSec-(Date.now()-turnStart(c))/1000}
 function taken(){
   const club=new Map(),pl=new Map();
-  players().forEach(p=>{if(p.team)club.set(norm(p.team),p.id);(p.fich||[]).forEach(f=>pl.set(f.id||('n:'+norm(f.n)),p.id))});
+  players().forEach(p=>{if(p.team)club.set(norm(p.team),p.id);(p.fich||[]).forEach(f=>{pl.set(f.id||('n:'+norm(f.n)),p.id);pl.set('n:'+norm(f.n),p.id)})});
   return{club,pl};
 }
 const wishOf=pid=>({clubs:[],pl:[],man:[],slots:{},...(S.wish[pid]||{})});
@@ -766,8 +775,8 @@ function itemFromId(id,pid){
 }
 function fichStatus(x,pid,T){
   const k=x.id.startsWith('m:')?'n:'+norm(x.n):x.id;
-  if(T.pl.has(k))return{ok:false,t:'Cogido por '+P(T.pl.get(k)).name};
-  if(!x.id.startsWith('m:')&&T.pl.has('n:'+norm(x.n)))return{ok:false,t:'Cogido por '+P(T.pl.get('n:'+norm(x.n))).name};
+  if(T.pl.has(k))return T.pl.get(k)===pid?{ok:false,t:'Ya es tuyo',mine:true}:{ok:false,t:'Cogido por '+P(T.pl.get(k)).name};
+  if(!x.id.startsWith('m:')&&T.pl.has('n:'+norm(x.n))){const o=T.pl.get('n:'+norm(x.n));return o===pid?{ok:false,t:'Ya es tuyo',mine:true}:{ok:false,t:'Cogido por '+P(o).name}}
   if(!emptySlots(pid).length)return{ok:false,t:'Plantilla completa'};
   return{ok:true,t:'Libre'};
 }
@@ -914,7 +923,7 @@ function renderSlotEd(pid){
   $('#seT').textContent=pos==='SUP'?'Suplente '+curSlot.slice(1):PES[pos]+' · '+PNAME[pos];
   $('#seHelp').textContent=f?'Ya has fichado a '+f.n+' para este puesto.':'Ordena tu lista: la primera opción libre es la que sale en el campo'+(cfg().auto?' y la que se ficha si se te acaba el tiempo.':'.');
   const L=slotCands(pid,curSlot,T);
-  $('#seList').innerHTML=L.length?L.map(({x,s:s2},i)=>`<li class="${s2.ok?'':'taken'}"><div class="ova">${x.o||'–'}</div><div><div class="t">${i+1}. ${esc(x.n)}</div><div class="s">${esc((x.ps||[x.pos]).join(', '))} · ${esc(x.club||'')} · <span class="${s2.ok?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
+  $('#seList').innerHTML=L.length?L.map(({x,s:s2},i)=>`<li class="${s2.ok||s2.mine?'':'taken'}"><div class="ova">${x.o||'–'}</div><div><div class="t">${i+1}. ${esc(x.n)}</div><div class="s">${esc((x.ps||[x.pos]).join(', '))} · ${esc(x.club||'')} · <span class="${s2.ok||s2.mine?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
     <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="ghost sm" data-act="mv" data-d="-1" data-i="${i}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><button class="ghost sm" data-act="mv" data-d="1" data-i="${i}" aria-label="Bajar" ${i===L.length-1?'disabled':''}>▼</button><button class="ghost sm" data-act="unwish" data-id="${esc(x.id)}" aria-label="Quitar">✕</button></div></li>`).join(''):'<li class="mut small" style="display:block">Aún no tienes a nadie para este puesto. Busca abajo y añade varios, por orden de preferencia.</li>';
   $('#qAll').parentElement.hidden=pos==='SUP';
   renderResults();
@@ -1260,6 +1269,16 @@ document.addEventListener('change',e=>{
 });
 
 route();render();
+/* ---------- aviso de versión nueva ---------- */
+const APPV='20261221123157';
+async function checkVersion(){
+  try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
+    if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
+      if(location.hash==='#tv'&&!picking){location.reload();return}
+      const b=$('#newver');if(b)b.hidden=false;
+    }}catch(e){}
+}
+setInterval(checkVersion,120000);
 }
 </script>
 
