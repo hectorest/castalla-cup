@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Castalla Cup · Cena de Navidad</title>
 <meta name="claude:search" content="App para organizar una cena de equipo con torneo de FIFA 21, EA FC 26 o EA FC 27. Los jugadores se inscriben eligiendo pizza o kebab, hacen un draft en directo con pantalla para la tele y el móvil (clubes, fichajes por posición y cartas especiales), juegan una liga individual (sistema suizo) o por parejas rotativas y siguen la clasificación en directo. Incluye el reglamento completo. Estética navideña azul noche, rojo y amarillo.">
 <meta name="description" content="Cena de Navidad del CF Castalla Juvenil con torneo de FIFA: inscripción, draft en directo y liga como la Champions.">
@@ -28,6 +28,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0a1a3f;--deep:#061230;--card:#11295a;--card2:#173570;--ink:#f4f6fb;--mut:#aebbdc;--red:#c8102e;--gold:#ffc93c;--line:rgba(255,255,255,.14);--ok:#4cc38a}
 *{box-sizing:border-box;min-width:0}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}textarea{font-size:16px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0 0 .4em}
 h2{font-size:clamp(32px,5vw,46px)}h3{font-size:24px}
@@ -167,7 +168,8 @@ form input[type=text]{width:100%}
 .ccard small{display:block;color:var(--mut);margin-top:8px}
 .ccard:disabled{opacity:.35;cursor:not-allowed}
 .board{list-style:none;margin:0;padding:0;counter-reset:b}
-.board li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.board li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:6px 10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line)}
+.board .picks{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}.board .picks .tag{font-size:13px;padding:1px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .board li::before{counter-increment:b;content:counter(b);font:800 22px "Barlow Condensed",sans-serif;color:var(--gold)}
 .board .cur{background:rgba(255,201,60,.08)}
 .picks{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -237,7 +239,7 @@ form input[type=text]{width:100%}
 .search input{flex:1 1 200px}.search label.check{flex:none;white-space:nowrap}
 .myteam{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .lines{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}.lines div{background:var(--deep);border-radius:10px;padding:6px;text-align:center}.lines b{display:block;font:800 22px 'Barlow Condensed',sans-serif;color:var(--gold)}.lines span{font-size:12px;color:var(--mut)}.lines .full b{color:var(--ok)}
-#myForm{min-height:36px;padding:4px 8px;font-size:15px}
+#myForm{min-height:36px;padding:4px 8px;font-size:16px}
 .pitch{position:relative;margin-top:12px;border-radius:14px;padding:18px 6px 10px;display:flex;flex-direction:column;gap:14px;background:repeating-linear-gradient(180deg,#1f6b3a 0 36px,#1a5f33 36px 72px);border:2px solid rgba(255,255,255,.35);overflow:hidden}
 .pitch::before{content:"";position:absolute;left:50%;top:-40px;width:120px;height:80px;transform:translateX(-50%);border:2px solid rgba(255,255,255,.3);border-radius:0 0 60px 60px}
 .pitch::after{content:"";position:absolute;left:50%;bottom:-2px;width:46%;height:52px;transform:translateX(-50%);border:2px solid rgba(255,255,255,.3);border-bottom:0}
@@ -249,9 +251,12 @@ form input[type=text]{width:100%}
 .pl em{font-style:normal;font-size:10px;color:rgba(255,255,255,.75)}
 .pl{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;cursor:pointer;position:relative}
 .pl.sel i{outline:3px solid #fff;outline-offset:2px}
+.pl.mvsel i{outline:3px dashed var(--gold);outline-offset:3px;animation:mvp 1s infinite alternate}@keyframes mvp{to{outline-offset:6px}}
+.mvbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .pl .more{position:absolute;top:-4px;right:calc(50% - 30px);background:var(--red);color:#fff;font-size:11px;border-radius:99px;padding:1px 5px;line-height:1.3}
 .rank li .acts button{min-width:36px;padding:0 6px}
 .rank li{grid-template-columns:30px 44px minmax(0,1fr) auto;position:relative;background:var(--card);transition:transform .15s}
+@media(max-width:560px){.rank li{grid-template-columns:26px 40px minmax(0,1fr);row-gap:6px}.rank li .acts{grid-column:2/-1;justify-content:flex-end;flex-wrap:nowrap;gap:4px}.rank li .acts button{min-width:34px;flex:none}.rank li .acts .btn{padding:0 14px}.items:not(.rank) li:has(>.acts){grid-template-columns:44px minmax(0,1fr);row-gap:6px}.items:not(.rank) li>.acts{grid-column:2;flex-wrap:wrap}nav a{padding:8px 9px;font-size:15px}}
 .rank li.dragging{transition:none;z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.5);background:var(--card2)}
 .pl .star{position:absolute;top:-8px;left:calc(50% - 34px);color:var(--gold);font-size:22px;text-shadow:0 0 4px #000,0 1px 2px #000;line-height:1}
 .starbtn{font-size:22px;color:var(--mut)}.starbtn.on{color:var(--gold);border-color:var(--gold)}
@@ -285,6 +290,7 @@ details.manual{margin-top:14px}details.manual summary{cursor:pointer;color:var(-
     <div class="panel">
       <div class="row" style="justify-content:space-between"><div class="small mut" id="plSub">11 titulares + 3 suplentes</div><label class="small">Formación <select id="myForm" aria-label="Formación"></select></label></div>
       <p class="small mut" id="plHelp" style="margin:8px 0 0"></p>
+      <div class="mvbar" id="mvBar"></div>
       <div id="myPitch"></div>
       <div id="slotEd" hidden>
         <div class="row" style="justify-content:space-between;margin-top:14px"><h3 id="seT" style="margin:0"></h3><button class="sm ghost" data-act="slotclose">Cerrar</button></div>
@@ -447,6 +453,7 @@ tr.z1 td:first-child{box-shadow:inset 5px 0 var(--gold)}tr.z2 td:first-child{box
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let clockOff=0;const now=()=>Date.now()+clockOff;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -569,13 +576,23 @@ async function load(){
   Object.assign(S,N);render();
 }
 let rt='';
+async function syncClock(){if(!sb)return;try{let best=null;for(let i=0;i<3;i++){const t0=Date.now(),{data,error}=await sb.rpc('server_now'),t1=Date.now();if(error||!data)continue;if(!best||t1-t0<best.rtt)best={rtt:t1-t0,off:Number(data)-(t0+t1)/2}}if(best)clockOff=best.off}catch(e){console.warn(e)}}
+async function clockAct(action,turn){
+  const pin=await getPin();if(!pin)return;
+  const c=cfg(),l=timeLeft({...c,paused:false});
+  if(action==='pause')S.config={...S.config,main:{...c,paused:true,pausedLeft:Math.max(0,(l||0)*1000)}};
+  else if(action==='resume')S.config={...S.config,main:{...c,paused:false,draftAt:now()-(c.turnSec*1000-(c.pausedLeft??c.turnSec*1000))}};
+  else if(action==='turn')S.config={...S.config,main:{...c,turnSec:turn,draftAt:now(),pausedLeft:turn*1000}};
+  render();tick();
+  pending++;try{const {error}=await sb.rpc('draft_clock',{p_pin:pin,p_action:action,p_turn:turn??null});if(error)failWrite(error)}finally{pending--;lastWrite=Date.now()}
+}
 if(sb){
   sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{
     if(pl.eventType==='DELETE'){const o=pl.old||{};if(S[o.col]){const c={...S[o.col]};delete c[o.id];S[o.col]=c}}
     else{const n=pl.new||{};if(S[n.col])S[n.col]={...S[n.col],[n.id]:n.data}}
     render();
   }).subscribe(st=>{rt=st;$('#sync').textContent=st==='SUBSCRIBED'?'En directo':'Reconectando…';if(st==='SUBSCRIBED')load()});
-  load();setInterval(()=>{if(rt!=='SUBSCRIBED'&&!document.hidden)load()},6000);
+  load();syncClock();setInterval(syncClock,120000);setInterval(()=>{if(rt!=='SUBSCRIBED'&&!document.hidden)load()},6000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }else $('#sync').textContent='Sin conexión';
 
@@ -828,7 +845,7 @@ const GAMES={fifa21:{n:'FIFA 21',f:'players.json'},fc26:{n:'EA FC 26',f:'players
 const gkey=()=>GAMES[cfg().game]?cfg().game:'fifa21',gname=()=>GAMES[gkey()].n;
 const PHL={club:'club base',fich:'fichaje',card:'carta'};
 function turnStart(c){return Math.max(c.draftAt||0,...Object.values(S.picks).map(x=>x.at||0))}
-function timeLeft(c){if(!c.turnSec||c.paused)return null;return c.turnSec-(Date.now()-turnStart(c))/1000}
+function timeLeft(c){if(!c.turnSec)return null;if(c.paused)return c.pausedLeft!=null?c.pausedLeft/1000:c.turnSec;return c.turnSec-(now()-turnStart(c))/1000}
 function taken(){
   const club=new Map(),pl=new Map();
   players().forEach(p=>{if(p.team)club.set(norm(p.team),p.id);(p.fich||[]).forEach(f=>{pl.set(f.id||('n:'+norm(f.n)),p.id);pl.set('n:'+norm(f.n),p.id)})});
@@ -861,19 +878,40 @@ async function doPick2(pid,kind,x){
   if(kind==='club'){
     if(!clubStatus(x.n,T).ok){toast(x.n+' ya está cogido');return false}
     await put('players',pid,{...p,team:x.n});
-    await put('picks',uid(),{pid,kind,v:x.n,o:x.o||clubO(x.n),at:Date.now()});
-  }else if(kind==='fich'){
+    await put('picks',uid(),{pid,kind,v:x.n,o:x.o||clubO(x.n),at:now()});
+    return true;
+  }
+  let item,pick,key;
+  if(kind==='fich'){
     const s2=fichStatus(x,pid,T);if(!s2.ok){toast(s2.t);return false}
     const sid=x.slotId==='SUP'?(emptySlots(pid).find(e=>e.pos==='SUP')||{}).id:(x.slotId||(emptySlots(pid)[0]||{}).id),spos=slotPos(pid,sid);
     if(!sid||filledSlots(pid)[sid]){toast('Ese hueco ya está ocupado');return false}
     const id=x.id.startsWith('m:')?'':x.id;
-    await put('players',pid,{...p,form:formOf(pid),fich:[...(p.fich||[]),{id,n:x.n,from:x.club,o:x.o||0,pos:x.pos||'',g:x.g,slot:sid,spos,ok:false}]});
-    await put('picks',uid(),{pid,kind,v:x.n,from:x.club,o:x.o||0,pos:x.pos||'',spos,r:st.r,at:Date.now()});
-  }else{
-    await put('players',pid,{...p,card:x});
-    await put('picks',uid(),{pid,kind,v:x,at:Date.now()});
-  }
-  return true;
+    item={id,n:x.n,from:x.club,o:x.o||0,pos:x.pos||'',g:x.g,slot:sid,spos,ok:false};
+    pick={v:x.n,from:x.club,o:x.o||0,pos:x.pos||'',spos,r:st.r};key='f-'+pid+'-'+st.r;
+  }else{item={card:x};pick={v:x};key='c-'+pid}
+  // Una sola escritura atómica: el servidor solo acepta una elección por jugador y ronda
+  let pin,asAdmin=false;
+  if(PIN){pin=await getPin();if(!pin)return false;asAdmin=true}
+  else if(pid===me&&myPin)pin=myPin;
+  else{toast('Solo puedes elegir por ti');return false}
+  const prevP=S.players[pid],prevK=S.picks[key];
+  S.players={...S.players,[pid]:kind==='fich'?{...p,form:formOf(pid),fich:[...(p.fich||[]),item]}:{...p,card:x}};
+  S.picks={...S.picks,[key]:{...pick,pid,kind,at:now()}};render();
+  pending++;
+  try{
+    for(let i=0;i<3;i++){
+      const {error}=await sb.rpc('draft_pick',{p_pin:pin,p_as_admin:asAdmin,p_pid:pid,p_key:key,p_kind:kind,p_item:item,p_pick:pick,p_form:formOf(pid)});
+      if(!error)return true;
+      if(/Turno ya jugado/.test(error.message||'')){
+        pending--;try{await load()}finally{pending++}
+        const got=S.picks[key];if(i>0&&got&&got.v===pick.v)return true;// el primer intento sí llegó
+        toast('Ese turno ya se había jugado');return false}
+      if(/PIN|no válidos|no encontrado/.test(error.message||'')||i===2){S.players={...S.players,[pid]:prevP};delete S.picks[key];failWrite(error);return false}
+      await new Promise(r=>setTimeout(r,800*(i+1)));// conexión inestable: reintenta
+    }
+  }finally{pending--;lastWrite=Date.now()}
+  return false;
 }
 function bestAuto(pid,kind){
   const T=taken(),w=wishOf(pid);
@@ -891,14 +929,14 @@ function bestAuto(pid,kind){
 
   const pool=cardPool(cfg(),players().length).filter(([,l])=>l>0);return pool.length?pool[0][0]:null;
 }
-let autoKey='';
+const AUTO_GRACE=3;let autoKey='';
 function tick(){
   const c=cfg(),st=draftState(c),left=timeLeft(c),view=location.hash.slice(1);
-  const txt=left==null?'':left>0?Math.ceil(left)+'s':'¡Tiempo!';
+  const txt=left==null?'':c.paused?'⏸ '+Math.ceil(left)+'s':left>0?Math.ceil(left)+'s':'¡Tiempo!';
   document.querySelectorAll('[data-timer]').forEach(e=>e.textContent=txt);
   const clk=$('#tvClock');
   if(clk){clk.hidden=!(st.cur&&left!=null);clk.classList.toggle('late',left!=null&&left<=10);$('#tvTime').textContent=txt;$('#tvBar').style.width=left==null?'0':Math.max(0,left/c.turnSec*100)+'%'}
-  if(view==='tv'&&c.auto&&!picking&&st.cur&&left!=null&&left<=0){
+  if(view==='tv'&&c.auto&&!c.paused&&!picking&&!pending&&st.cur&&left!=null&&left<=-AUTO_GRACE){
     const key=st.cur+st.phase+st.r+turnStart(c);
     if(autoKey!==key){autoKey=key;const x=bestAuto(st.cur,st.phase);
       if(x){doPick(st.cur,st.phase,x).then(ok=>ok&&toast('Autoelección para '+P(st.cur).name))}}
@@ -922,7 +960,7 @@ function renderDraft(c,ps){
   const tEl=$('#turn');if(tEl.dataset.h!==h){tEl.innerHTML=h;tEl.dataset.h=h;tick()}
   $('#board').innerHTML=ps.length?(st.q&&st.q.length&&st.q[0].b!==99?blockOrd(c,st.q[0].b):st.ord).map(i=>{const p=P(i);return `<li class="${i===cur?'cur':''}"><span><b>${esc(p.name)}</b> <span class="small mut">${wishCount(i)} en su lista</span></span>
     <span class="picks">${p.team?`<span class="tag t-club">${esc(p.team)}</span>`:''}${(p.fich||[]).map(f=>`<span class="tag t-pizza">${esc(f.n)}</span>`).join('')}${p.card&&CARDS[p.card]?`<span class="tag t-kebab">${CARDS[p.card].n}</span>`:''}
-    ${p.team?`<button class="ghost sm" data-act="unpick" data-p="${esc(i)}">Deshacer</button>`:''}</span></li>`}).join(''):'';
+    ${(p.fich||[]).length?`<button class="ghost sm" data-act="actas" data-p="${esc(i)}">✎ Editar</button>`:''}${p.team?`<button class="ghost sm" data-act="unpick" data-p="${esc(i)}">Deshacer</button>`:''}</span></li>`}).join(''):'';
   const all=ps.filter(p=>p.team&&(p.fich||[]).length);
   $('#sheet').hidden=!all.length;
   $('#sheetList').innerHTML=all.map(p=>`<li><b>${esc(p.team)}</b> <span class="mut small">(${esc(p.name)})</span><ul>${p.fich.map((f,k)=>`<li><label class="check" style="margin:4px 0"><input type="checkbox" data-act="fichok" data-p="${esc(p.id)}" data-i="${k}" ${f.ok?'checked':''}> ${esc(f.n)} <span class="mut small">(${esc(PES[f.spos]||'')}) ← ${freedSet().has(f.id)?'<b style="color:var(--gold)">Agentes libres</b> (antes '+esc(f.from)+')':esc(f.from)}</span></label></li>`).join('')}</ul></li>`).join('');
@@ -979,7 +1017,9 @@ function renderMi(c,ps){
     :mine?`<div class="banner go"><b class="big">¡Te toca!</b>${st.phase==='card'?'Elige tu carta':'Toca un hueco libre y ficha'} · <span data-timer></span></div>`
     :`<div class="banner">Le toca a <b>${nm(st.cur)}</b> (${PHL[st.phase]}). ${pos>0?`Tú eliges dentro de <b>${pos}</b> turno${pos>1?'s':''}.`:pos===-2?'Tu próximo turno depende del siguiente sorteo.':pos<0?'Ya has hecho todas tus elecciones.':''} <span class="mut small" data-timer></span></div>`;
   const fs=$('#myForm');if(!fs.options.length)fs.innerHTML=Object.keys(FORMS).map(k=>`<option>${k}</option>`).join('');
-  setVal('#myForm',formOf(pid));fs.disabled=(p.fich||[]).length>0;fs.title=fs.disabled?'La formación queda fijada al hacer tu primer fichaje':'';
+  setVal('#myForm',formOf(pid));fs.disabled=false;fs.title='';
+  const nf=(p.fich||[]).length;if(!nf)moveMode=false;
+  renderMvBar(pid,nf);
   migrateWish(pid);
   renderClubStep(pid,st);
   {const live=st.phase!=='off';$('#clubStep').hidden=live&&!!p.team;
@@ -994,7 +1034,7 @@ function renderMi(c,ps){
   $('#cardPick').innerHTML=st.phase==='card'?`<div class="panel" style="margin-bottom:12px"><h3>${mine?'Elige tu carta':'Ronda de cartas'}</h3><div class="cards">${cardPool(c,ps.length).map(([k,left])=>`<button class="ccard" data-act="pickcard" data-c="${k}" ${left<=0||!mine?'disabled':''}><b>${CARDS[k].n}</b>${CARDS[k].d}<small>Quedan ${Math.max(left,0)}</small></button>`).join('')}</div></div>`:'';
   $('#myTeam').innerHTML=p.card&&CARDS[p.card]?`<span class="tag t-kebab">Carta: ${CARDS[p.card].n}</span>`:'';
 }
-let curSlot=null,dragging=false;
+let curSlot=null,dragging=false,showTaken=false;
 (()=>{
   const list=document.getElementById('seList');let st=null;
   list.addEventListener('pointerdown',e=>{
@@ -1013,10 +1053,14 @@ let curSlot=null,dragging=false;
   });
   const end=()=>{
     if(!st)return;const {from,to,items}=st;st.li.classList.remove('dragging');items.forEach(x=>x.style.transform='');st=null;dragging=false;
-    if(from!==to){const id=acting(),w=wishOf(id),pos=slotPos(id,curSlot),o=posOrder(w,pos,id);const [m]=o.splice(from,1);o.splice(to,0,m);saveWish(id,{...w,order:{...(w.order||{}),[pos]:o},slots:{},pl:[]})}else render();
+    if(from!==to){reorder(items[from].dataset.id,items[to].dataset.id,from<to)}else render();
   };
   list.addEventListener('pointerup',end);list.addEventListener('pointercancel',end);
 })();
+function reorder(aid,tid,after){
+  const id=acting(),w=wishOf(id),pos=slotPos(id,curSlot),o=posOrder(w,pos,id),fi=o.indexOf(aid);if(fi<0||o.indexOf(tid)<0)return render();
+  o.splice(fi,1);const k=o.indexOf(tid);o.splice(after?k+1:k,0,aid);saveWish(id,{...w,order:{...(w.order||{}),[pos]:o},slots:{},pl:[]});
+}
 function migrateWish(pid){
   const w=wishOf(pid);if(pid!==me&&!PIN)return;
   if(!FD)return;
@@ -1046,13 +1090,13 @@ function displayPlan(pid,T){
 }
 function pitchHtml(pid){
   const T=taken(),{S2,F,plan,cnt,bench}=displayPlan(pid,T);
-  const cell=e=>{const f=F[e.id],sel=curSlot===e.id?' sel':'';
+  const cell=e=>{const f=F[e.id],sel=(moveMode?moveFrom===e.id?' mvsel':'':curSlot===e.id?' sel':'')+'" data-sid="'+e.id;
     if(f)return `<button class="pl${sel}" data-act="slot" data-s="${e.id}" aria-label="${PNAME[e.pos]}: ${esc(f.n)}"><i>${f.o||'–'}</i><span>${esc(shortN(f.n))}</span><em>${PES[e.pos]}</em></button>`;
     const x=plan[e.id],more=cnt[e.id]||0;
     return x?`<button class="pl wish${sel}" data-act="slot" data-s="${e.id}" aria-label="${PNAME[e.pos]}"><i>${x.o||'–'}</i>${starB(pid,x)}${more?`<b class="more">+${more}</b>`:''}<span>${esc(shortN(x.n))}</span><em>${PES[e.pos]}</em></button>`
       :`<button class="pl empty${sel}" data-act="slot" data-s="${e.id}" aria-label="${PNAME[e.pos]}"><i>${PES[e.pos]}</i>${more?`<b class="more">+${more}</b>`:''}<span>&nbsp;</span></button>`};
   const bempty=S2.bench.filter(e=>!F[e.id]);let bk=0;
-  const bcell=e=>{const f=F[e.id],sel=curSlot==='SUP'?' sel':'';
+  const bcell=e=>{const f=F[e.id],sel=(moveMode?moveFrom===e.id?' mvsel':'':curSlot==='SUP'?' sel':'')+'" data-sid="'+e.id;
     if(f)return `<button class="pl${sel}" data-act="slot" data-s="SUP" aria-label="Suplente: ${esc(f.n)}"><i>${f.o||'–'}</i><span>${esc(shortN(f.n))}</span><em>SUP</em></button>`;
     const c=bench[bk++],last=e===bempty[bempty.length-1],rest=bench.length-bempty.length;
     return c?`<button class="pl wish${sel}" data-act="slot" data-s="SUP" aria-label="Suplente"><i>${c.o||'–'}</i>${starB(pid,c)}${last&&rest>0?`<b class="more">+${rest}</b>`:''}<span>${esc(shortN(c.n))}</span><em>${esc(PES[c.pos]||'SUP')}</em></button>`:`<button class="pl empty${sel}" data-act="slot" data-s="SUP" aria-label="Suplente"><i>SUP</i><span>&nbsp;</span></button>`};
@@ -1067,9 +1111,12 @@ function renderSlotEd(pid){
   const can=st.cur===pid&&st.phase==='fich'&&!f;
   $('#seT').textContent=isB?'Banquillo · 3 suplentes':PES[pos]+' · '+PNAME[pos];
   $('#seHelp').textContent=f?(isB?'Banquillo completo: '+f.n+'.':'Ya has fichado a '+f.n+' para este puesto.'):isB?'Tu lista completa, con su propio orden para el banquillo: salen los primeros libres que no estén ya en el once. Al final del draft puedes fichar a cualquiera, también a los que tenías de titulares. ✕ aquí lo quita de toda tu lista'+(benchDone.length?' (ya tienes '+benchDone.length+' de 3)':'')+'.':'Todos los de tu lista que juegan de '+PES[pos]+'. Este orden es solo para '+PES[pos]+': en otras posiciones puedes tenerlos en otro orden. ✕ lo quita solo de '+PES[pos]+'. La primera opción libre es la que sale en el campo'+(cfg().auto?' y la que se ficha si se te acaba el tiempo.':'.');
-  const L=slotCands(pid,curSlot,T);
-  if(!dragging)$('#seList').innerHTML=L.length?L.map(({x,s:s2},i)=>`<li class="${s2.ok||s2.mine?'':'taken'}" data-i="${i}"><span class="drag" data-drag="${i}" title="Arrastra para ordenar">⠿</span><div class="ova">${x.o||'–'}</div><div><div class="t">${i+1}. ${esc(x.n)}${isStar(pid,x.id)?' <span style="color:var(--gold)">★</span>':''}</div><div class="s">${esc((x.ps||[x.pos]).join(', '))} · ${esc(x.club||'')} · <span class="${s2.ok||s2.mine?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
-    <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="ghost sm starbtn${isStar(pid,x.id)?' on':''}" data-act="star" data-id="${esc(x.id)}" aria-pressed="${isStar(pid,x.id)}" aria-label="Marcar con estrella">${isStar(pid,x.id)?'★':'☆'}</button><button class="ghost sm" data-act="mv" data-d="-1" data-i="${i}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><button class="ghost sm" data-act="mv" data-d="1" data-i="${i}" aria-label="Bajar" ${i===L.length-1?'disabled':''}>▼</button><button class="ghost sm" data-act="unwish" data-id="${esc(x.id)}" aria-label="Quitar">✕</button></div></li>`).join(''):(isB?'<li class="mut small" style="display:block">Aún no tienes suplentes en tu lista. Busca abajo y añade varios, por orden de preferencia.</li>':'<li class="mut small" style="display:block">Aún no tienes a nadie para este puesto. Busca abajo y añade varios, por orden de preferencia.</li>');
+  const L=slotCands(pid,curSlot,T),live=st.phase!=='off';
+  // Durante el draft, los que ya están cogidos se esconden para no estorbar
+  const V=L.filter(c=>!live||showTaken||c.s.ok),hid=L.length-V.length;
+  const nV=V.length,tail=live&&(hid||showTaken)?`<li class="small mut" style="display:block;text-align:center">${showTaken?`<button class="ghost sm" data-act="taken" data-v="0">Esconder los ya cogidos</button>`:`${hid} ya cogido${hid>1?'s':''} escondido${hid>1?'s':''} · <button class="ghost sm" data-act="taken" data-v="1">Mostrar</button>`}</li>`:'';
+  if(!dragging)$('#seList').innerHTML=(nV?V.map(({x,s:s2},i)=>`<li class="${s2.ok||s2.mine?'':'taken'}" data-i="${i}" data-id="${esc(x.id)}"><span class="drag" data-drag="${i}" title="Arrastra para ordenar">⠿</span><div class="ova">${x.o||'–'}</div><div><div class="t">${i+1}. ${esc(x.n)}${isStar(pid,x.id)?' <span style="color:var(--gold)">★</span>':''}</div><div class="s">${esc((x.ps||[x.pos]).join(', '))} · ${esc(x.club||'')} · <span class="${s2.ok||s2.mine?'st-ok':'st-no'}">${esc(s2.t)}</span></div></div>
+    <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}" ${picking?'disabled':''}>Fichar</button>`:''}<button class="ghost sm starbtn${isStar(pid,x.id)?' on':''}" data-act="star" data-id="${esc(x.id)}" aria-pressed="${isStar(pid,x.id)}" aria-label="Marcar con estrella">${isStar(pid,x.id)?'★':'☆'}</button><button class="ghost sm" data-act="mv" data-id="${esc(x.id)}" data-to="${i>0?esc(V[i-1].x.id):''}" aria-label="Subir" ${i===0?'disabled':''}>▲</button><button class="ghost sm" data-act="mv" data-id="${esc(x.id)}" data-to="${i<nV-1?esc(V[i+1].x.id):''}" aria-label="Bajar" ${i===nV-1?'disabled':''}>▼</button><button class="ghost sm" data-act="unwish" data-id="${esc(x.id)}" aria-label="Quitar">✕</button></div></li>`).join(''):(L.length?`<li class="mut small" style="display:block">Todos los de tu lista para este puesto ya están cogidos. Busca abajo otro libre.</li>`:isB?'<li class="mut small" style="display:block">Aún no tienes suplentes en tu lista. Busca abajo y añade varios, por orden de preferencia.</li>':'<li class="mut small" style="display:block">Aún no tienes a nadie para este puesto. Busca abajo y añade varios, por orden de preferencia.</li>'))+tail;
   $('#qAll').parentElement.hidden=pos==='SUP';$('#qGrp').hidden=pos!=='SUP';
   renderResults();
 }
@@ -1107,7 +1154,51 @@ function renderResults(){
       <div class="acts">${can&&s2.ok?`<button class="btn sm" data-act="pickpl" data-id="${esc(x.id)}">Fichar</button>`:''}<button class="sm" data-act="wish" data-id="${esc(x.id)}">+ Añadir</button></div></li>`}).join('')||'<li class="mut small" style="display:block">Sin resultados.</li>';
 }
 $('#q').addEventListener('input',renderResults);$('#qAll').addEventListener('change',renderResults);$('#qGrp').addEventListener('change',renderResults);
-$('#myForm').addEventListener('change',e=>{const pid=acting();if(!pid)return;const p=S.players[pid];if((p.fich||[]).length){toast('La formación ya está fijada');render();return}put('players',pid,{...p,form:e.target.value})});
+$('#myForm').addEventListener('change',e=>{const pid=acting();if(!pid)return;const p=S.players[pid],form=e.target.value;
+  if(!(p.fich||[]).length){put('players',pid,{...p,form});return}
+  // Recolocar a los fichados en la nueva formación: los que encajan mantienen sitio, el resto va al hueco que mejor le encaja
+  const old=S.players;S.players={...old,[pid]:{...p,form}};const F=filledSlots(pid),m={};Object.entries(F).forEach(([sid,f])=>m[f.n]=[sid,slotPos(pid,sid)]);S.players=old;
+  curSlot=null;moveFrom=null;saveLineup(pid,form,m).then(ok=>ok&&toast('Formación cambiada a '+form+'. Revisa que cada uno esté en su sitio.'))});
+let moveMode=false,moveFrom=null,repFor=null;
+function renderMvBar(pid,nf){
+  const bar=$('#mvBar'),F=filledSlots(pid),sel=moveFrom&&F[moveFrom],adm=!!PIN;
+  if(repFor&&!F[repFor])repFor=null;
+  let h='';
+  if(nf&&(nf>1||moveMode||adm)){
+    if(!moveMode)h=`<button class="ghost sm" data-act="mvon">${adm?'✎ Mover, cambiar o quitar jugadores':'↔ Mover jugadores de sitio'}</button>`;
+    else if(repFor)h=`<button class="sm ghost" data-act="repoff">Cancelar</button><span class="small" style="color:var(--gold)">Cambiar a <b>${esc(F[repFor].n)}</b> por:</span><input id="rq" placeholder="Busca un jugador libre" autocomplete="off" style="flex:1 1 180px"><ol class="items" id="rres" style="flex-basis:100%"></ol>`;
+    else h=`<button class="btn sm" data-act="mvoff">Hecho</button><span class="small" style="color:var(--gold)">${sel?`<b>${esc(sel.n)}</b>: toca el hueco de destino (vacío u ocupado)${adm?' o':'.'}`:'Toca el jugador que quieres '+(adm?'mover, cambiar o quitar.':'mover.')}</span>${sel&&adm?`<button class="sm" data-act="repon">Cambiar por otro</button><button class="sm" data-act="sqdel" style="border-color:var(--red);color:#ff8a8a">Quitar</button>`:''}`;
+  }
+  const k=pid+'|'+h;if(bar.dataset.k!==k){bar.dataset.k=k;bar.innerHTML=h;if(repFor){const i=$('#rq');i.addEventListener('input',renderRep);renderRep();i.focus()}}
+}
+function renderRep(){
+  const pid=acting(),box=$('#rres');if(!box||!repFor||!FD)return;
+  const F=filledSlots(pid),pos=slotPos(pid,repFor),T=taken(),q=norm(($('#rq')||{}).value||'');
+  let L=FD.pl.filter(x=>!T.pl.has(x.id)&&!T.pl.has('n:'+norm(x.n)));
+  L=q?L.filter(x=>x.k.includes(q)):L.filter(x=>pos==='SUP'||fits(x,pos));
+  box.innerHTML=L.slice(0,q?20:8).map(x=>`<li><div class="ova">${x.o}</div><div><div class="t">${esc(x.n)}</div><div class="s">${esc(x.ps.join(', '))} · ${esc(x.club)}</div></div><div class="acts"><button class="btn sm" data-act="repput" data-id="${esc(x.id)}">Poner</button></div></li>`).join('')||'<li class="mut small" style="display:block">Sin resultados.</li>';
+}
+async function squadEdit(pid,name,item){
+  const pin=await getPin();if(!pin)return false;
+  pending++;try{const {error}=await sb.rpc('draft_squad_edit',{p_pin:pin,p_pid:pid,p_name:name,p_new:item});
+    if(error){failWrite(error);return false}}finally{pending--}
+  await load();return true;
+}
+async function saveLineup(pid,form,m){
+  let pin,asAdmin=false;
+  if(PIN){pin=await getPin();if(!pin)return false;asAdmin=true}else if(pid===me&&myPin)pin=myPin;else{toast('Solo puedes cambiar tu equipo');return false}
+  const p=S.players[pid],prev=p;
+  S.players={...S.players,[pid]:{...p,form,fich:(p.fich||[]).map(f=>m[f.n]?{...f,slot:m[f.n][0],spos:m[f.n][1]}:f)}};render();
+  pending++;try{const {error}=await sb.rpc('draft_lineup',{p_pin:pin,p_as_admin:asAdmin,p_pid:pid,p_form:form,p_slots:m});
+    if(error){S.players={...S.players,[pid]:prev};failWrite(error);return false}return true}
+  finally{pending--;lastWrite=Date.now()}
+}
+function moveTo(pid,from,to){
+  const F=filledSlots(pid),a=F[from],b=F[to];if(!a||from===to)return;
+  const m={};Object.entries(F).forEach(([sid,f])=>m[f.n]=[sid,slotPos(pid,sid)]);
+  m[a.n]=[to,slotPos(pid,to)];if(b)m[b.n]=[from,slotPos(pid,from)];
+  saveLineup(pid,formOf(pid),m).then(ok=>ok&&toast(b?a.n+' ↔ '+b.n:a.n+' movido a '+PES[slotPos(pid,to)]));
+}
 function saveWish(pid,w){put('wish',pid,w)}
 
 /* ---------- Pantalla TV ---------- */
@@ -1321,7 +1412,7 @@ $('#bOrder').addEventListener('click',async()=>{
   const sin=ps.filter(p=>!p.team);
   if(sin.length&&!(await ask(sin.map(p=>p.name).join(', ')+(sin.length>1?' no tienen':' no tiene')+' club base. Puedes elegírselo con «Elegir por…». ¿Empezar el draft igualmente?')))return;
   if((cfg().draftOrder||[]).length&&!(await ask('¿Volver a sortear el orden? Las elecciones hechas se mantienen.')))return;
-  {const ids=ps.map(p=>p.id),c0=cfg(),first=shuffle(ids),blocks=[first];for(let i=1;i<Math.ceil(c0.fich/2);i++)blocks.push(shuffle(ids));setCfg({draftOrder:first,blocks,draftAt:Date.now(),paused:false})}
+  {const ids=ps.map(p=>p.id),c0=cfg(),first=shuffle(ids),blocks=[first];for(let i=1;i<Math.ceil(c0.fich/2);i++)blocks.push(shuffle(ids));setCfg({draftOrder:first,blocks,draftAt:now(),paused:false,pausedLeft:null})}
 });
 $('#bLock').addEventListener('click',()=>PIN?forgetPin():getPin());
 let savedPin=null;
@@ -1350,8 +1441,8 @@ $('#bReset').addEventListener('click',async()=>{
   for(const id of Object.keys(S.picks))await del('picks',id);
   toast('Draft reiniciado');
 });
-$('#bPause').addEventListener('click',()=>{const c=cfg();setCfg(c.paused?{paused:false,draftAt:Date.now()}:{paused:true})});
-$('#cTurn').addEventListener('change',e=>setCfg({turnSec:Math.max(0,Math.min(600,parseInt(e.target.value)||0)),draftAt:Date.now()}));
+$('#bPause').addEventListener('click',()=>clockAct(cfg().paused?'resume':'pause'));
+$('#cTurn').addEventListener('change',e=>clockAct('turn',Math.max(0,Math.min(600,parseInt(e.target.value)||0))));
 $('#cGame').addEventListener('change',async e=>{
   const v=e.target.value,nf=players().reduce((n,p)=>n+(p.fich||[]).length,0);
   if(nf){toast('Ya hay fichajes: reinicia el draft antes de cambiar de juego');e.target.value=gkey();return}
@@ -1428,7 +1519,22 @@ document.addEventListener('click',async e=>{
     }
   }
   if(act==='star'){const id=acting();if(!id)return;const w=wishOf(id),v=b.dataset.id,st=new Set(w.star||[]);st.has(v)?st.delete(v):st.add(v);saveWish(id,{...w,star:[...st]})}
-  if(act==='mv'){const id=acting(),w=wishOf(id),pos=slotPos(id,curSlot),o=posOrder(w,pos,id),i=+b.dataset.i,j=i+ +b.dataset.d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];saveWish(id,{...w,order:{...(w.order||{}),[pos]:o},slots:{},pl:[]})}
+  if(act==='mv'){const a=b.dataset.id,t=b.dataset.to;if(!t)return;const id=acting(),o=posOrder(wishOf(id),slotPos(id,curSlot),id);reorder(a,t,o.indexOf(a)<o.indexOf(t))}
+  if(act==='taken'){showTaken=b.dataset.v==='1';render()}
+  if(act==='mvon'){moveMode=true;moveFrom=null;curSlot=null;render()}
+  if(act==='mvoff'){moveMode=false;moveFrom=null;repFor=null;render()}
+  if(act==='repon'){repFor=moveFrom;render()}
+  if(act==='repoff'){repFor=null;moveFrom=null;render()}
+  if(act==='repput'){const id=acting(),F=filledSlots(id),old=F[repFor],x=FD&&FD.byId.get(b.dataset.id);if(!old||!x)return;
+    if(!(await ask(`¿Cambiar a ${old.n} por ${x.n} en el equipo de ${P(id).name}? ${old.n} vuelve a quedar libre.`)))return;
+    if(await squadEdit(id,old.n,{id:x.id,n:x.n,from:x.club,o:x.o||0,pos:x.pos||'',g:x.g})){toast(old.n+' → '+x.n);repFor=null;moveFrom=null;render()}}
+  if(act==='sqdel'){const id=acting(),f=filledSlots(id)[moveFrom];if(!f)return;const live=draftState(cfg()).phase!=='off';
+    if(!(await ask(`¿Quitar a ${f.n} del equipo de ${P(id).name}? Queda libre y se abre un hueco${live?': a '+P(id).name+' le volverá a tocar elegir enseguida para cubrirlo':''}. Si quieres poner a otro directamente, usa «Cambiar por otro».`)))return;
+    if(await squadEdit(id,f.n,null)){toast(f.n+' quitado');moveFrom=null;render()}}
+  if(act==='slot'&&moveMode){const id=acting(),sid=b.dataset.sid,F=filledSlots(id);
+    if(!moveFrom){if(F[sid]){moveFrom=sid;render()}else toast('Primero toca un jugador fichado')}
+    else{const fr=moveFrom;moveFrom=null;if(fr!==sid)moveTo(id,fr,sid);else render()}
+    return}
   if(act==='slot'){curSlot=curSlot===b.dataset.s?null:b.dataset.s;$('#q').value='';render();if(curSlot)setTimeout(()=>$('#slotEd').scrollIntoView({behavior:'smooth',block:'start'}),50)}
   if(act==='slotclose'){curSlot=null;render()}
   if(act==='joinother'){joinOther=true;render()}
@@ -1479,7 +1585,7 @@ document.addEventListener('change',e=>{
 
 route();render();
 /* ---------- aviso de versión nueva ---------- */
-const APPV='20261222002703';
+const APPV='20261223094725';
 async function checkVersion(){
   try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
     if(m&&m[1]!==APPV&&m[1]!=='__APPV__'){
